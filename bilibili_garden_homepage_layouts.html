@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人网站/数字花园主页布局设计原型 (黑白极简纯色版)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* 基础平滑滚动与纯黑白自定义滚动条 */
+    html { 
+      scroll-behavior: smooth; 
+      background-color: #ffffff !important;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #ffffff; }
+    ::-webkit-scrollbar-thumb { background: #000000; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #000000; }
+    
+    body {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+    }
+
+    /* 全局强制边框颜色与选区 */
+    *, *::before, *::after {
+      border-color: #000000;
+    }
+
+    ::selection {
+      background: #000000;
+      color: #ffffff;
+    }
+
+    .card-glass {
+      background: #ffffff !important;
+      border: 1px solid #000000 !important;
+    }
+    .card-glass:hover {
+      border-color: #000000 !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+    }
+    
+    .banner-gradient {
+      background: #ffffff !important;
+    }
+
+    /* 脉冲与动画效果 */
+    @keyframes pulse-slow {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.04); }
+    }
+    .pulse-glow {
+      animation: pulse-slow 6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-white text-black font-sans antialiased min-h-screen selection:bg-black selection:text-white">
+
+  <!-- 全局主顶导栏 (整合站点标识、全站检索与个人控制中枢，无任何下划横杠与阴影) -->
+  <header class="sticky top-0 z-50 bg-white px-4 py-2.5 flex items-center justify-between gap-4 border-none shadow-none">
+    <!-- 左侧 Logo & 网站名 -->
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-white border-2 border-black flex items-center justify-center font-black text-xs text-black">
+        KG
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-black text-base md:text-lg tracking-wider text-black">
+          KNOWLEDGE·GARDEN
+        </span>
+        <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-white text-black border border-black font-semibold">
+          数字花园
+        </span>
+      </div>
+    </div>
+
+    <!-- 居中：超大语义检索搜索栏 (带 Cmd+K 快速唤起提示) -->
+    <div class="flex-1 max-w-lg mx-2">
+      <div class="relative group">
+        <input 
+          type="text" 
+          placeholder="搜索任何想法、读书笔记、代码片段或输入概念关键词..." 
+          onclick="toggleMockModal('cmd')"
+          class="w-full bg-white text-black placeholder-neutral-500 text-xs md:text-sm pl-4 pr-20 py-2 rounded-full border border-black focus:border-2 focus:border-black focus:outline-none transition-all cursor-pointer shadow-sm"
+          readonly
+        >
+        <span class="absolute right-2.5 top-1.5 px-2 py-0.5 bg-white text-[11px] font-mono text-black rounded-full border border-black">
+          Cmd+K
+        </span>
+      </div>
+    </div>
+
+    <!-- 右侧：快捷功能与个人中心 (随机漫步 + 闪念记录 + 头像) -->
+    <div class="flex items-center gap-2.5 shrink-0">
+      <button onclick="randomWalk()" class="px-2.5 py-1.5 rounded-lg bg-white hover:border-2 border border-black text-xs text-black flex items-center gap-1 transition-all font-medium">
+        随机漫步
+      </button>
+      <button onclick="toggleMockModal('quickNote')" class="hidden md:flex items-center px-3 py-1.5 rounded-full bg-white hover:border-2 border-2 border-black text-black font-bold text-xs transition-all shadow-sm">
+        闪念记录
+      </button>
+      
+      <!-- 个人头像与悬浮心流状态 -->
+      <div class="relative group cursor-pointer ml-1">
+        <div class="w-9 h-9 rounded-full bg-white border-2 border-black p-0.5 shadow-sm">
+          <div class="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-xs text-black border border-black">
+            ME
+          </div>
+        </div>
+        <!-- 在线状态黑点 -->
+        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-black border-2 border-white rounded-full"></span>
+        
+        <!-- 鼠标悬浮气泡：个人实时心流状态 -->
+        <div class="hidden group-hover:block absolute right-0 top-11 w-64 p-3 bg-white border-2 border-black rounded-xl shadow-2xl text-xs z-50 text-black">
+          <div class="font-bold text-black mb-1 flex items-center justify-between">
+            <span>思维花园园丁</span>
+            <span class="text-black font-mono font-bold">活跃中</span>
+          </div>
+          <p class="text-black mb-2">当前专注：搭建个人数字网站架构与 Astro 模组集成</p>
+          <div class="w-full bg-white border border-black h-2 rounded-full overflow-hidden mb-1">
+            <div class="bg-black h-full w-3/4"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-black">
+            <span>今日心流 4.5h</span>
+            <span>常青笔记 68 篇</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- B站复刻·高密数字花园主页 (Bilibili Style Garden Hub) -->
+  <!-- ========================================================================= -->
+  <main id="layout-bilibili" class="transition-all duration-300">
+    
+    <!-- 1. B站经典风格：大幅画卷背景 Banner (世界观与精神宣言) -->
+    <section class="relative w-full h-44 md:h-52 overflow-hidden bg-white border-b-2 border-black select-none flex items-center">
+      <!-- 动态装饰图元 (纯白背景纯黑墨线拓扑) -->
+      <div class="absolute inset-0 opacity-60 pointer-events-none">
+        <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <!-- 抽象数字树枝脉络与知识网络节点 -->
+          <circle cx="15%" cy="30%" r="4" fill="#000000" class="pulse-glow" />
+          <circle cx="22%" cy="60%" r="6" fill="#000000" />
+          <circle cx="32%" cy="40%" r="5" fill="#000000" />
+          <circle cx="75%" cy="35%" r="7" fill="#000000" class="pulse-glow" />
+          <circle cx="85%" cy="55%" r="4" fill="#000000" />
+          <line x1="15%" y1="30%" x2="22%" y2="60%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3" />
+          <line x1="22%" y1="60%" x2="32%" y2="40%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3" />
+          <line x1="75%" y1="35%" x2="85%" y2="55%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3" />
+          <!-- 底部山峦/草丘剪影轮廓线 -->
+          <path d="M 0 220 Q 250 150 500 190 T 1000 170 T 1600 200 T 2000 180 L 2000 260 L 0 260 Z" fill="none" stroke="#000000" stroke-width="1.5" />
+        </svg>
+      </div>
+
+      <!-- Banner 核心心情箴言 / 状态语 (大气舒展排版) -->
+      <div class="relative z-10 max-w-7xl mx-auto px-4 w-full">
+        <h2 class="text-xl md:text-3xl font-bold tracking-tight text-black flex flex-wrap items-center gap-3">
+          <span>“连接碎片思考，构建个人第二大脑”</span>
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-white border border-black text-black">
+            花园演进期: Budding
+          </span>
+        </h2>
+        <p class="text-xs md:text-sm text-black mt-2 max-w-2xl leading-relaxed">
+          去时间线化 · 纯文本驱动 · 双链互联网络 · 专为个人自我复盘与知识漫游定制
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. B站经典风格：分区与频道矩阵 (两行高密度胶囊药丸按钮) -->
+    <section class="max-w-7xl mx-auto px-4 py-4">
+      <div class="bg-white border border-black rounded-2xl p-3.5 shadow-sm">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+          
+          <!-- 左侧快捷入口 (对应 B站的 动态 / 热门) -->
+          <div class="flex items-center gap-2 border-b lg:border-b-0 lg:border-r border-black pb-2 lg:pb-0 lg:pr-3 w-full lg:w-auto">
+            <button onclick="filterTag('all')" class="flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border-2 border-black text-black hover:underline transition-all">
+              <span class="text-[10px] font-mono tracking-wider font-bold">ALL</span>
+              <span class="text-[11px] font-bold">全部流</span>
+            </button>
+            <button onclick="filterTag('hot')" class="flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border border-black text-black hover:border-2 transition-all">
+              <span class="text-[10px] font-mono tracking-wider font-bold">HOT</span>
+              <span class="text-[11px] font-bold">高链精选</span>
+            </button>
+            <button onclick="filterTag('recent')" class="flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border border-black text-black hover:border-2 transition-all">
+              <span class="text-[10px] font-mono tracking-wider font-bold">NEW</span>
+              <span class="text-[11px] font-bold">最近修改</span>
+            </button>
+          </div>
+
+          <!-- 中间：双行认知分类胶囊矩阵 (对应 B站 24 个分区) -->
+          <div class="flex-1 space-y-2 w-full overflow-x-auto pb-1">
+            <!-- 第一行：按领域分类 (知识分界) -->
+            <div class="flex items-center gap-1.5 flex-nowrap text-xs text-black">
+              <span class="text-black text-[11px] font-bold shrink-0 mr-1">领域:</span>
+              <button onclick="filterCategory('ai')" class="px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0">
+                AI & 提示工程
+              </button>
+              <button onclick="filterCategory('dev')" class="px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0">
+                全栈与架构
+              </button>
+              <button onclick="filterCategory('cognition')" class="px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0">
+                认知与心智模型
+              </button>
+              <button onclick="filterCategory('philosophy')" class="px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0">
+                科学与哲学随笔
+              </button>
+              <button onclick="filterCategory('gaming')" class="px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0">
+                游戏机制与交互
+              </button>
+              <button onclick="filterCategory('reading')" class="px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0">
+                读书沉思录
+              </button>
+            </div>
+
+            <!-- 第二行：按数字花园成熟度生命周期 (种子、生长、常青) -->
+            <div class="flex items-center gap-1.5 flex-nowrap text-xs text-black">
+              <span class="text-black text-[11px] font-bold shrink-0 mr-1">阶段:</span>
+              <button onclick="filterMaturity('seedling')" class="px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold">
+                萌芽种子 (42)
+              </button>
+              <button onclick="filterMaturity('budding')" class="px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold">
+                枝叶生长 (31)
+              </button>
+              <button onclick="filterMaturity('evergreen')" class="px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold">
+                参天常青 (18)
+              </button>
+              <span class="text-black">|</span>
+              <button onclick="filterMaturity('project')" class="px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold">
+                实战项目 (8)
+              </button>
+            </div>
+          </div>
+
+          <!-- 右侧：辅助模式切换 (图谱视角、时间线视角) -->
+          <div class="flex items-center gap-2 border-t lg:border-t-0 lg:border-l border-black pt-2 lg:pt-0 lg:pl-3 shrink-0">
+            <button onclick="toggleMockModal('graph')" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs flex items-center transition-all text-black font-semibold">
+              3D 知识图谱
+            </button>
+            <button onclick="toggleMockModal('timeline')" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs flex items-center transition-all text-black font-semibold">
+              演化日志
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. B站经典风格：首屏大焦点区 (左侧轮播焦点大卡片 + 右侧 4 个精选卡片) -->
+    <section class="max-w-7xl mx-auto px-4 py-2">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        
+        <!-- 左侧 2 列跨度：主线核心轮播 / 当前攻坚大课题 (Hero Carousel) -->
+        <article class="lg:col-span-2 group relative rounded-2xl overflow-hidden card-glass p-1 flex flex-col justify-between cursor-pointer border border-black bg-white" onclick="openNoteModal('主线：打造AI原生的个人数字知识网络')">
+          <div class="relative w-full h-56 md:h-64 rounded-xl overflow-hidden bg-white border border-black">
+            <!-- 封面背景效果图 (纯白底纯黑几何矢量) -->
+            <svg class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" xmlns="http://www.w3.org/2000/svg">
+              <rect width="100%" height="100%" fill="#ffffff"/>
+              <circle cx="50%" cy="50%" r="90" stroke="#000000" stroke-width="1.5" stroke-dasharray="4 6" fill="none" opacity="0.6"/>
+              <circle cx="50%" cy="50%" r="50" stroke="#000000" stroke-width="1" fill="none" opacity="0.3"/>
+              <text x="50%" y="53%" text-anchor="middle" fill="#000000" font-size="14" font-family="sans-serif" font-weight="bold" letter-spacing="2">CURRENT EPIC</text>
+            </svg>
+            
+            <!-- 状态角标 -->
+            <div class="absolute top-3 left-3 flex gap-2">
+              <span class="px-2.5 py-1 rounded-md bg-white text-black border-2 border-black text-xs font-bold tracking-wide shadow-sm">
+                当前主线任务
+              </span>
+              <span class="px-2 py-1 rounded-md bg-white border border-black text-black text-xs font-semibold">
+                常青 Evergreen
+              </span>
+            </div>
+
+            <!-- 右上角双链数量 -->
+            <div class="absolute top-3 right-3 px-2 py-1 rounded-md bg-white border border-black text-black text-xs font-mono font-semibold">
+              24 条反向双链
+            </div>
+
+            <!-- 底部渐变蒙层与文字 -->
+            <div class="absolute bottom-0 inset-x-0 p-4 bg-white/95 border-t border-black">
+              <h3 class="text-lg md:text-xl font-bold text-black group-hover:underline transition-colors">
+                主线：打造 AI 原生的现代个人知识花园网络
+              </h3>
+              <p class="text-xs text-black line-clamp-2 mt-1">
+                以 Astro 5、MDX 与端侧语义搜索为核心底座，让本地纯文本笔记实现自动双向链接与认知漫游...
+              </p>
+              
+              <!-- 轮播指示点 (模拟 B站轮播) -->
+              <div class="flex items-center justify-between mt-3">
+                <span class="text-[11px] text-black">更新于 3 小时前 · 预计阅读 15 分钟</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-4 h-1.5 rounded-full bg-black"></span>
+                  <span class="w-1.5 h-1.5 rounded-full border border-black bg-white"></span>
+                  <span class="w-1.5 h-1.5 rounded-full border border-black bg-white"></span>
+                  <span class="w-1.5 h-1.5 rounded-full border border-black bg-white"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 右侧 3 列跨度：4 个精选高能知识卡片 (对应 B站焦点卡片网格) -->
+        <div class="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          
+          <!-- 卡片 1 -->
+          <article class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white" onclick="openNoteModal('认知框架：自底向上的第一性原理思维')">
+            <div>
+              <div class="relative w-full h-32 rounded-lg overflow-hidden bg-white border border-black mb-2.5 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+                [ FIRST PRINCIPLES ]
+                <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-semibold">
+                  Budding
+                </span>
+                <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+                  12 链接
+                </span>
+              </div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-1">
+                认知框架：自底向上的第一性原理思维
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1">
+                从物理学基本公理推演复杂商业与工程决策，破除经验主义陷阱与模仿迷思。
+              </p>
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-black text-[11px] text-black">
+              <span class="font-bold">#心智模型</span>
+              <span>2天前沉淀</span>
+            </div>
+          </article>
+
+          <!-- 卡片 2 -->
+          <article class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white" onclick="openNoteModal('端侧向量索引与知识库在个人网站的落地')">
+            <div>
+              <div class="relative w-full h-32 rounded-lg overflow-hidden bg-white border border-black mb-2.5 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+                [ LOCAL VECTOR ]
+                <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-semibold">
+                  Evergreen
+                </span>
+                <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+                  19 链接
+                </span>
+              </div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-1">
+                端侧向量索引与知识库在个人网站的落地
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1">
+                无需昂贵的后端服务器，纯在用户浏览器 WebAssembly 中跑 Transformers.js 算相似度。
+              </p>
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-black text-[11px] text-black">
+              <span class="font-bold">#架构实战</span>
+              <span>4天前修改</span>
+            </div>
+          </article>
+
+          <!-- 卡片 3 -->
+          <article class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white" onclick="openNoteModal('赛博朋克与数字分身：人类记忆的外部载体')">
+            <div>
+              <div class="relative w-full h-32 rounded-lg overflow-hidden bg-white border border-black mb-2.5 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+                [ DIGITAL AVATAR ]
+                <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-semibold">
+                  Seedling
+                </span>
+                <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+                  5 链接
+                </span>
+              </div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-1">
+                赛博朋克与数字分身：人类记忆的外部载体
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1">
+                个人网站不仅是信息的陈列柜，更是人脑记忆与潜意识的外挂硬盘。
+              </p>
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-black text-[11px] text-black">
+              <span class="font-bold">#哲学思考</span>
+              <span>1周前录入</span>
+            </div>
+          </article>
+
+          <!-- 卡片 4 -->
+          <article class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white" onclick="openNoteModal('《集异璧 GEB》核心脉络拆解与自指递归')">
+            <div>
+              <div class="relative w-full h-32 rounded-lg overflow-hidden bg-white border border-black mb-2.5 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+                [ GEB RECURSION ]
+                <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-semibold">
+                  Evergreen
+                </span>
+                <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+                  31 链接
+                </span>
+              </div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-1">
+                《集异璧 GEB》核心脉络拆解与自指递归
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1">
+                哥德尔不完备定理、埃舍尔画作与巴赫赋格乐章之间的奇妙互映网络。
+              </p>
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-black text-[11px] text-black">
+              <span class="font-bold">#读书精读</span>
+              <span>2周前沉淀</span>
+            </div>
+          </article>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 4. B站经典风格：高信息密度多列卡片流 (类似 B站视频网格，支持换一换与即时过滤) -->
+    <section class="max-w-7xl mx-auto px-4 py-6">
+      
+      <!-- 分区小标题与换一换动作 -->
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base md:text-lg font-bold text-black">思维漫步与探索流 (Cognitive Feed)</h3>
+          <span class="text-xs text-black hidden sm:inline">共索引 91 篇笔记与项目节点</span>
+        </div>
+        
+        <button onclick="shuffleCards()" class="px-3 py-1 rounded-xl bg-white hover:border-2 border border-black text-xs text-black flex items-center transition-colors font-semibold">
+          换一换灵感
+        </button>
+      </div>
+
+      <!-- 响应式 4 列卡片阵列 (标准 B 站布局网格) -->
+      <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        
+        <!-- 笔记卡片 1 -->
+        <article class="card-glass rounded-xl overflow-hidden flex flex-col group cursor-pointer transition-all border border-black bg-white" onclick="openNoteModal('Agentic 架构的 4 种反射循环模式')">
+          <div class="relative w-full h-36 bg-white border-b border-black overflow-hidden flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+            [ AGENTIC LOOP ]
+            <div class="absolute bottom-2 left-2 flex gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono font-semibold">
+                Evergreen
+              </span>
+            </div>
+            <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+              16 链接
+            </div>
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-2 leading-snug">
+                Agentic 架构的 4 种反射循环模式与评估
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1.5">
+                从单步执行到 ReAct、Reflexion 及多智能体投票共识机制的优缺点比对。
+              </p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-black flex items-center justify-between text-[11px] text-black">
+              <span class="font-bold">#智能体工程</span>
+              <span>10 分钟前</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 笔记卡片 2 -->
+        <article class="card-glass rounded-xl overflow-hidden flex flex-col group cursor-pointer transition-all border border-black bg-white" onclick="openNoteModal('现代前端的 Islands 架构原理解析')">
+          <div class="relative w-full h-36 bg-white border-b border-black overflow-hidden flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+            [ ISLANDS ARCH ]
+            <div class="absolute bottom-2 left-2 flex gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono font-semibold">
+                Budding
+              </span>
+            </div>
+            <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+              9 链接
+            </div>
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-2 leading-snug">
+                现代前端的 Islands 架构原理解析 (Astro/Fresh)
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1.5">
+                为什么零 JS 静态 HTML 结合局部按需水合是个人知识库的最优解。
+              </p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-black flex items-center justify-between text-[11px] text-black">
+              <span class="font-bold">#前端架构</span>
+              <span>昨天</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 笔记卡片 3 -->
+        <article class="card-glass rounded-xl overflow-hidden flex flex-col group cursor-pointer transition-all border border-black bg-white" onclick="openNoteModal('卡片盒笔记法 (Zettelkasten) 核心心法')">
+          <div class="relative w-full h-36 bg-white border-b border-black overflow-hidden flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+            [ ZETTELKASTEN ]
+            <div class="absolute bottom-2 left-2 flex gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono font-semibold">
+                Evergreen
+              </span>
+            </div>
+            <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+              28 链接
+            </div>
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-2 leading-snug">
+                卡片盒笔记法 (Zettelkasten) 的原子化与暗线链接
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1.5">
+                不按文件夹分类，按思想的共振与脉络生长。让想法之间自主交谈。
+              </p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-black flex items-center justify-between text-[11px] text-black">
+              <span class="font-bold">#方法论</span>
+              <span>3天前</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 笔记卡片 4 -->
+        <article class="card-glass rounded-xl overflow-hidden flex flex-col group cursor-pointer transition-all border border-black bg-white" onclick="openNoteModal('图神经网络与复杂网络分析入门笔记')">
+          <div class="relative w-full h-36 bg-white border-b border-black overflow-hidden flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+            [ GRAPH TOPOLOGY ]
+            <div class="absolute bottom-2 left-2 flex gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono font-semibold">
+                Seedling
+              </span>
+            </div>
+            <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[11px] text-black font-mono">
+              4 链接
+            </div>
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-black group-hover:underline line-clamp-2 leading-snug">
+                图神经网络 (GNN) 与复杂网络拓扑初探
+              </h4>
+              <p class="text-xs text-black line-clamp-2 mt-1.5">
+                节点嵌入、消息传递机制与小世界网络特性的数理推导记录。
+              </p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-black flex items-center justify-between text-[11px] text-black">
+              <span class="font-bold">#机器学习</span>
+              <span>5天前</span>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ========================================================================= -->
+  <!-- 交互弹窗：模拟卡片点击笔记详情预览 (Markdown Preview Modal) -->
+  <!-- ========================================================================= -->
+  <div id="noteModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-black rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-black">
+      <div class="p-4 border-b border-black flex items-center justify-between bg-white">
+        <div class="flex items-center gap-2">
+          <span class="text-xs px-2 py-0.5 rounded bg-white text-black border border-black font-mono font-bold">
+            [[Wikilink Preview]]
+          </span>
+          <span class="text-xs text-black">笔记即时漫步</span>
+        </div>
+        <button onclick="closeNoteModal()" class="text-black text-xs font-bold px-2 hover:underline">关闭</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <h3 id="modalNoteTitle" class="text-xl font-bold text-black"></h3>
+        
+        <div class="flex flex-wrap gap-2 text-xs text-black">
+          <span class="px-2 py-0.5 rounded bg-white border border-black font-semibold">Evergreen (成熟常青)</span>
+          <span class="px-2 py-0.5 rounded bg-white border border-black font-mono font-semibold">18 个反向双链</span>
+          <span class="px-2 py-0.5 rounded bg-white border border-black font-semibold">阅读时长约 8 分钟</span>
+        </div>
+
+        <div class="prose text-xs md:text-sm text-black space-y-3 leading-relaxed border-t border-black pt-4">
+          <p>
+            这篇笔记是关于在构建个人知识系统时，如何利用类似 B 站的多维卡片流来直观感知个人思考维度的沉淀。
+          </p>
+          <div class="p-3 bg-white rounded-xl border border-black font-mono text-xs text-black">
+            // Frontmatter 示例：让 AI 自动化解析<br>
+            title: "当前知识课题"<br>
+            stage: "evergreen"<br>
+            tags: ["AI", "Architecture", "Philosophy"]<br>
+            wikilinks: ["[[第一性原理]]", "[[心流机制]]", "[[双链网络]]"]
+          </div>
+          <h4 class="font-bold text-black">关联的思维节点 (双向链接 Graph)：</h4>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 bg-white rounded-md border border-black text-black text-xs font-semibold">[[第一性原理]]</span>
+            <span class="px-2 py-1 bg-white rounded-md border border-black text-black text-xs font-semibold">[[认知架构]]</span>
+            <span class="px-2 py-1 bg-white rounded-md border border-black text-black text-xs font-semibold">[[Astro 5 Islands]]</span>
+            <span class="px-2 py-1 bg-white rounded-md border border-black text-black text-xs font-semibold">[[端侧向量检索]]</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-black bg-white flex justify-end gap-2 text-xs">
+        <button onclick="closeNoteModal()" class="px-4 py-1.5 rounded-lg bg-white hover:border-2 border border-black text-black font-semibold">
+          关闭
+        </button>
+        <button onclick="alert('在实际个人网站中，这里会平滑飞跃到该笔记的独立完整页面！')" class="px-4 py-1.5 rounded-lg bg-white hover:border-2 border-2 border-black text-black font-black">
+          打开完整文章 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 交互弹窗：全局命令栏模拟 (Cmd+K) -->
+  <div id="cmdModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-start justify-center pt-24 p-4" onclick="if(event.target===this) toggleMockModal('cmd')">
+    <div class="bg-white border-2 border-black rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden text-black">
+      <div class="p-3 border-b border-black flex items-center gap-3 bg-white">
+        <input type="text" placeholder="搜索整个第二大脑（支持语义联想，如'关于前端架构的思考'）..." class="w-full bg-transparent text-sm text-black focus:outline-none placeholder-neutral-500">
+        <kbd class="px-1.5 py-0.5 rounded bg-white text-[11px] font-mono text-black border border-black">ESC</kbd>
+      </div>
+      <div class="p-2 text-xs space-y-1 max-h-64 overflow-y-auto">
+        <div class="text-[11px] text-black px-3 py-1 font-bold">推荐命中的知识节点</div>
+        <div class="p-2.5 rounded-lg hover:border hover:border-black flex items-center justify-between cursor-pointer">
+          <span class="text-black font-medium">Agentic 架构的 4 种反射循环模式</span>
+          <span class="text-black font-mono text-[11px] font-bold">#AI</span>
+        </div>
+        <div class="p-2.5 rounded-lg hover:border hover:border-black flex items-center justify-between cursor-pointer">
+          <span class="text-black font-medium">端侧向量索引与知识库在个人网站的落地</span>
+          <span class="text-black font-mono text-[11px] font-bold">#架构</span>
+        </div>
+        <div class="p-2.5 rounded-lg hover:border hover:border-black flex items-center justify-between cursor-pointer">
+          <span class="text-black font-medium">《集异璧 GEB》核心脉络拆解</span>
+          <span class="text-black font-mono text-[11px] font-bold">#读书</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页面交互脚本 -->
+  <script>
+
+    // 弹窗控制
+    function openNoteModal(title) {
+      document.getElementById('modalNoteTitle').innerText = title;
+      document.getElementById('noteModal').classList.remove('hidden');
+    }
+    function closeNoteModal() {
+      document.getElementById('noteModal').classList.add('hidden');
+    }
+
+    function toggleMockModal(type) {
+      if (type === 'cmd') {
+        const modal = document.getElementById('cmdModal');
+        modal.classList.toggle('hidden');
+      } else if (type === 'quickNote') {
+        alert('闪念录入：支持随时按快捷键在网站上记录一行想法，后台自动为你生成带有日期的草稿 Seedling Markdown 文件！');
+      } else if (type === 'graph') {
+        alert('知识图谱：基于 3D-force-graph 或 Cytoscape.js，把你的每一张卡片作为节点，互相有双链引用的节点由连线相连！');
+      } else if (type === 'timeline') {
+        alert('演化时间轴：展示你在过去一年里思考从零散灵感逐渐汇聚成常青参天大树的历史进程！');
+      }
+    }
+
+    // 随机漫步动画反馈
+    function randomWalk() {
+      const titles = [
+        'Agentic 架构的 4 种反射循环模式',
+        '现代前端的 Islands 架构原理解析',
+        '卡片盒笔记法 (Zettelkasten) 的原子化',
+        '端侧向量索引与知识库在个人网站的落地',
+        '《集异璧 GEB》核心脉络拆解与自指递归'
+      ];
+      const randomTitle = titles[Math.floor(Math.random() * titles.length)];
+      openNoteModal(randomTitle);
+    }
+
+    // 换一换
+    function shuffleCards() {
+      const grid = document.getElementById('cardsGrid');
+      for (let i = grid.children.length; i >= 0; i--) {
+        grid.appendChild(grid.children[Math.random() * i | 0]);
+      }
+    }
+
+    // 胶囊过滤提示
+    function filterCategory(cat) {
+      alert('已切换到分类：' + cat + '。在实际个人网站中，页面会通过客户端路由即时高亮并重排卡片！');
+    }
+    function filterMaturity(stage) {
+      alert('已按生命周期过滤：' + stage + '。只展示当前处于该成熟度阶段的笔记！');
+    }
+    function filterTag(tag) {
+      shuffleCards();
+    }
+  </script>
+</body>
+</html>
