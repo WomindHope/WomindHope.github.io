@@ -1,0 +1,48 @@
+name: 构建并发布数字花园到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 北京时间 10:00（UTC 02:00）定时重建，即使没有 push 也会把最新已提交的笔记发出去
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 数字花园项目
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 数字花园项目/package-lock.json
+      - run: npm ci
+      - run: npx astro build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: 数字花园项目/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

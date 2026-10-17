@@ -1,0 +1,185 @@
+---
+// new.astro - 新建思考笔记页面 (纯黑白极简，零 emoji，直通本地 Markdown 文件)
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="新建思考笔记 | 数字花园">
+  <div class="max-w-4xl mx-auto py-4">
+    
+    <!-- 顶部面包屑与工具栏 -->
+    <div class="flex items-center justify-between pb-4 mb-6 border-b border-black text-xs">
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-2.5 py-1 rounded-md border border-black hover:bg-black hover:text-white transition-colors font-bold">
+          ← 取消并返回主页
+        </a>
+        <span class="text-neutral-400">/</span>
+        <span class="font-bold">新建思考笔记</span>
+      </div>
+
+      <button 
+        id="saveNewNoteBtn" 
+        class="px-5 py-1.5 rounded-lg border-2 border-black bg-black text-white hover:bg-neutral-800 transition-colors font-bold text-xs shadow-sm"
+      >
+        保存并落盘
+      </button>
+    </div>
+
+    <!-- 基础信息录入卡片 -->
+    <div class="border-2 border-black rounded-2xl p-6 sm:p-8 bg-white mb-6">
+      
+      <!-- 标题 -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-neutral-600 mb-1">文章标题：</label>
+        <input 
+          id="newNoteTitle" 
+          type="text" 
+          placeholder="输入清晰、有观点的笔记标题..." 
+          class="w-full text-xl sm:text-2xl font-black p-3 border-2 border-black rounded-xl focus:outline-none placeholder-neutral-400"
+        />
+      </div>
+
+      <!-- 核心摘要 -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-neutral-600 mb-1">一句话核心金句 / 摘要：</label>
+        <textarea 
+          id="newNoteSummary" 
+          rows="2" 
+          placeholder="用一句平实直白的话概括这篇笔记的核心本质..." 
+          class="w-full text-xs sm:text-sm font-medium p-3 border-2 border-black rounded-xl focus:outline-none placeholder-neutral-400"
+        ></textarea>
+      </div>
+
+      <!-- 分类、阶段与代号 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
+        <div>
+          <label class="block font-bold text-neutral-600 mb-1">思维成熟度：</label>
+          <select id="newNoteStage" class="w-full p-2.5 border border-black rounded-lg bg-white">
+            <option value="seedling" selected>萌芽种子 Seedling</option>
+            <option value="budding">枝叶生长 Budding</option>
+            <option value="evergreen">参天常青 Evergreen</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-neutral-600 mb-1">所属领域：</label>
+          <select id="newNoteCategory" class="w-full p-2.5 border border-black rounded-lg bg-white">
+            <option value="cognition" selected>认知与心智模型</option>
+            <option value="ai">AI & 提示工程</option>
+            <option value="dev">全栈与架构</option>
+            <option value="philosophy">科学与哲学随笔</option>
+            <option value="reading">读书沉思录</option>
+            <option value="gaming">游戏机制与交互</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-neutral-600 mb-1">封面代号 (大写)：</label>
+          <input 
+            id="newNoteCode" 
+            type="text" 
+            placeholder="如 [ THOUGHT ]" 
+            class="w-full p-2.5 border border-black rounded-lg font-mono"
+          />
+        </div>
+      </div>
+
+      <!-- 标签录入 -->
+      <div class="mt-4 pt-3 border-t border-black/10">
+        <label class="block text-xs font-bold text-neutral-600 mb-1">文章标签 (多个标签以逗号或空格分隔)：</label>
+        <input 
+          id="newNoteTags" 
+          type="text" 
+          placeholder="例如: 认知, 心智模型, 博弈论" 
+          class="w-full p-2.5 border border-black rounded-lg text-xs focus:outline-none"
+        />
+      </div>
+    </div>
+
+    <!-- 正文 Markdown 编辑区 -->
+    <div class="border-2 border-black rounded-2xl p-6 bg-white mb-8">
+      <div class="flex items-center justify-between mb-3 text-xs">
+        <span class="font-bold">笔记正文 (Markdown)：</span>
+        <span class="text-neutral-500 font-mono">支持 [[双向链接]] 关联其他笔记</span>
+      </div>
+      <textarea 
+        id="newNoteContent" 
+        rows="18" 
+        placeholder="在此记录你的推演与思考。输入 [[笔记名称]] 即可在未来自动建立双向链接..." 
+        class="w-full font-mono text-xs sm:text-sm p-4 border-2 border-black rounded-xl focus:outline-none leading-relaxed bg-neutral-50"
+      ></textarea>
+      <div class="mt-4 flex items-center justify-end gap-3 text-xs">
+        <a href="/" class="px-4 py-2 rounded-lg border border-black hover:bg-neutral-100 font-semibold no-underline text-black">
+          取消
+        </a>
+        <button id="saveNewNoteBottomBtn" class="px-5 py-2 rounded-lg border-2 border-black bg-black text-white hover:bg-neutral-800 font-bold">
+          确认创建并保存
+        </button>
+      </div>
+    </div>
+
+  </div>
+</BaseLayout>
+
+<script>
+  const saveBtn = document.getElementById('saveNewNoteBtn');
+  const saveBottomBtn = document.getElementById('saveNewNoteBottomBtn');
+  const titleInput = document.getElementById('newNoteTitle') as HTMLInputElement | null;
+  const summaryInput = document.getElementById('newNoteSummary') as HTMLTextAreaElement | null;
+  const stageSelect = document.getElementById('newNoteStage') as HTMLSelectElement | null;
+  const categorySelect = document.getElementById('newNoteCategory') as HTMLSelectElement | null;
+  const codeInput = document.getElementById('newNoteCode') as HTMLInputElement | null;
+  const tagsInput = document.getElementById('newNoteTags') as HTMLInputElement | null;
+  const contentInput = document.getElementById('newNoteContent') as HTMLTextAreaElement | null;
+
+  // 支持从 URL Query 参数自动预填标题（从待建双链一键落盘捕获）
+  const urlParams = new URLSearchParams(window.location.search);
+  const titleParam = urlParams.get('title');
+  if (titleParam && titleInput) {
+    titleInput.value = titleParam.trim();
+  }
+
+  async function handleCreate() {
+    const title = titleInput?.value.trim();
+    const summary = summaryInput?.value.trim() || '';
+    const stage = stageSelect?.value || 'seedling';
+    const category = categorySelect?.value || 'cognition';
+    const code = codeInput?.value.trim() || `[ ${category.toUpperCase()} ]`;
+    const tags = tagsInput?.value
+      ? tagsInput.value.split(/[,，\s]+/).map(t => t.trim().replace(/^#/, '')).filter(Boolean)
+      : [];
+    const content = contentInput?.value || '';
+
+    if (!title) {
+      alert('请填写笔记标题！');
+      titleInput?.focus();
+      return;
+    }
+
+    try {
+      const resp = await fetch('/api/save-note', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          summary,
+          stage,
+          category,
+          code,
+          tags,
+          content
+        })
+      });
+
+      const res = await resp.json();
+      if (res.success && res.id) {
+        // 创建成功，直接跳转进入新建笔记的独立阅读器
+        window.location.href = `/garden/${res.id}.html`;
+      } else {
+        alert(`创建失败: ${res.message || '未知错误'}`);
+      }
+    } catch (err) {
+      alert(`创建请求出错: ${err.message}`);
+    }
+  }
+
+  saveBtn?.addEventListener('click', handleCreate);
+  saveBottomBtn?.addEventListener('click', handleCreate);
+</script>

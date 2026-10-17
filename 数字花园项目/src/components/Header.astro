@@ -1,0 +1,164 @@
+---
+// Header.astro - 纯黑白极简顶导栏与 B 站风就地检索系统 (零 emoji)
+interface Props {
+  hotRankings?: Array<{
+    id: string;
+    title: string;
+    linksCount: number;
+  }>;
+}
+
+const { hotRankings = [] } = Astro.props;
+---
+
+<header class="sticky top-0 z-50 bg-white px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4 border-none shadow-none">
+  <!-- 左侧 Logo & 网站名 -->
+  <div class="flex items-center gap-3 shrink-0">
+    <a href="/" class="flex items-center gap-2 group">
+      <div class="w-8 h-8 rounded-lg bg-white border-2 border-black flex items-center justify-center font-black text-xs text-black">
+        KG
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-black text-base md:text-lg tracking-wider text-black">
+          KNOWLEDGE·GARDEN
+        </span>
+        <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-white text-black border border-black font-semibold">
+          数字花园
+        </span>
+      </div>
+    </a>
+  </div>
+
+  <!-- 居中：B站风格就地搜索栏 (向下悬浮展开搜索建议面板，不弹遮罩窗口) -->
+  <div class="flex-1 max-w-lg mx-2 relative" id="searchContainer">
+    <div class="relative flex items-center">
+      <input 
+        id="searchInput"
+        type="text" 
+        placeholder="搜索任何想法、读书笔记、代码片段或输入概念关键词..." 
+        class="w-full bg-white text-black placeholder-neutral-500 text-xs md:text-sm pl-4 pr-24 py-2 rounded-full border border-black focus:outline-none focus:border-2 transition-all shadow-sm"
+        autocomplete="off"
+      />
+      <!-- 快捷键与搜索图标 -->
+      <div class="absolute right-2.5 flex items-center gap-1.5">
+        <span class="hidden sm:inline-block px-1.5 py-0.5 bg-white text-[10px] font-mono text-black rounded border border-black select-none pointer-events-none">
+          Ctrl+K
+        </span>
+        <button id="searchSubmitBtn" class="p-1 rounded-full hover:bg-neutral-100 text-black transition-colors" title="搜索">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- B站风格：向下悬浮展开的搜索建议与热搜面板 -->
+    <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full mt-2 bg-white border-2 border-black rounded-2xl shadow-2xl z-50 overflow-hidden text-black">
+      
+      <!-- 默认状态：历史搜索 + 热搜排行榜 -->
+      <div id="searchDefaultState" class="p-3.5 space-y-3.5">
+        <!-- 历史搜索记录 -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-bold mb-2">
+            <span class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              历史搜索
+            </span>
+            <button id="clearHistoryBtn" class="text-[11px] text-neutral-500 hover:text-black font-normal hover:underline">清空记录</button>
+          </div>
+          <div id="searchHistoryTags" class="flex flex-wrap gap-1.5 text-xs">
+            <span class="text-neutral-400 text-[11px]">暂无搜索记录</span>
+          </div>
+        </div>
+
+        <!-- 花园热搜与焦点排行榜 (1~6 序号带标榜单，零 emoji，按反向双链引用数动态排列) -->
+        <div class="border-t border-black pt-3">
+          <div class="flex items-center justify-between text-xs font-bold mb-2">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-black"></span>
+              花园热搜与精选焦点
+            </span>
+            <span class="text-[10px] text-neutral-500 font-mono">HOT RANK</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs" id="hotRankContainer">
+            {hotRankings && hotRankings.length > 0 ? (
+              hotRankings.map((item, idx) => (
+                <a 
+                  href={`/garden/${item.id}.html`}
+                  class="search-hot-item flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer no-underline text-black group transition-colors"
+                >
+                  <span class={`font-mono font-bold w-4 text-center ${idx < 3 ? 'text-black' : 'text-neutral-500'}`}>{idx + 1}</span>
+                  <span class="truncate flex-1 font-medium group-hover:underline">{item.title}</span>
+                  {idx === 0 ? (
+                    <span class="text-[10px] px-1 bg-black text-white rounded font-bold">热</span>
+                  ) : idx === 1 ? (
+                    <span class="text-[10px] px-1 border border-black rounded">新</span>
+                  ) : (
+                    <span class="text-[10px] text-neutral-400 font-mono">{item.linksCount}链</span>
+                  )}
+                </a>
+              ))
+            ) : (
+              <div class="text-neutral-400 text-xs p-2">加载中...</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <!-- 键入状态：输入关键词时的实时模糊匹配建议流 -->
+      <div id="searchSuggestState" class="hidden p-2 text-xs divide-y divide-black/10">
+        <div class="px-2 py-1.5 text-[11px] text-neutral-500 font-bold flex justify-between">
+          <span>匹配的知识节点与笔记</span>
+          <span id="suggestCount" class="font-mono text-black font-bold">0 条结果</span>
+        </div>
+        <div id="suggestResults" class="space-y-1 pt-1 max-h-60 overflow-y-auto">
+        </div>
+      </div>
+
+      <!-- 底部快捷操作提示栏 -->
+      <div class="p-2 border-t border-black bg-neutral-50 flex items-center justify-between text-[11px] text-neutral-600 px-3">
+        <span>按 <kbd class="px-1 py-0.5 bg-white border border-black rounded text-[10px] font-mono text-black">Enter</kbd> 检索</span>
+        <span>按 <kbd class="px-1 py-0.5 bg-white border border-black rounded text-[10px] font-mono text-black">ESC</kbd> 收起面板</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 右侧：快捷功能与个人中心 (纯黑白极简，无 emoji) -->
+  <div class="flex items-center gap-2.5 shrink-0">
+    <button id="randomWalkBtn" class="px-2.5 py-1.5 rounded-lg bg-white hover:border-2 border border-black text-xs text-black flex items-center gap-1 transition-all font-medium">
+      随机漫步
+    </button>
+    <button id="quickNoteBtn" class="hidden md:flex items-center px-3 py-1.5 rounded-full bg-white hover:border-2 border-2 border-black text-black font-bold text-xs transition-all shadow-sm">
+      闪念记录
+    </button>
+    
+    <!-- 个人头像与悬浮心流状态 -->
+    <div class="relative group cursor-pointer ml-1">
+      <div class="w-9 h-9 rounded-full bg-white border-2 border-black p-0.5 shadow-sm">
+        <div class="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-xs text-black border border-black">
+          ME
+        </div>
+      </div>
+      <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-black border-2 border-white rounded-full"></span>
+      
+      <!-- 鼠标悬浮气泡 -->
+      <div class="hidden group-hover:block absolute right-0 top-11 w-60 p-3 bg-white border-2 border-black rounded-xl shadow-2xl text-xs z-50 text-black">
+        <div class="font-bold text-black mb-1 flex items-center justify-between">
+          <span>个人自留地</span>
+          <span class="text-neutral-500 font-mono text-[11px]">在线</span>
+        </div>
+        <p class="text-neutral-700 text-xs mb-1">整合信息，发现突破，念头通达。</p>
+        <p class="text-neutral-700 text-xs mb-2">一个镜子一样的人。</p>
+        <div class="flex items-center justify-between text-[11px] text-neutral-600 py-1.5 border-t border-neutral-200">
+          <span class="text-neutral-500">生日</span>
+          <span class="font-mono text-black font-medium">2006.11.2</span>
+        </div>
+        <div class="flex justify-between text-[11px] text-neutral-500 pt-2 border-t border-neutral-200">
+          <span>持续沉淀</span>
+          <span>自我复盘</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

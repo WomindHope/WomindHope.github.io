@@ -1,0 +1,84 @@
+---
+// MatrixFilter.astro - 双行认知维度与成熟度胶囊矩阵 (零 emoji)
+interface Props {
+  seedlingCount: number;
+  buddingCount: number;
+  evergreenCount: number;
+}
+
+const { seedlingCount, buddingCount, evergreenCount } = Astro.props;
+---
+
+<section class="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
+  <div class="bg-white border border-black rounded-2xl p-3.5 shadow-sm">
+    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+      
+      <!-- 左侧快捷入口 -->
+      <div class="flex items-center gap-2 border-b lg:border-b-0 lg:border-r border-black pb-2 lg:pb-0 lg:pr-3 w-full lg:w-auto">
+        <button class="filter-type-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border-2 border-black text-black hover:underline transition-all" data-type="all">
+          <span class="text-[10px] font-mono tracking-wider font-bold">ALL</span>
+          <span class="text-[11px] font-bold">全部流</span>
+        </button>
+        <button class="filter-type-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border border-black text-black hover:border-2 transition-all" data-type="hot">
+          <span class="text-[10px] font-mono tracking-wider font-bold">HOT</span>
+          <span class="text-[11px] font-bold">高链精选</span>
+        </button>
+        <button class="filter-type-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border border-black text-black hover:border-2 transition-all" data-type="recent">
+          <span class="text-[10px] font-mono tracking-wider font-bold">NEW</span>
+          <span class="text-[11px] font-bold">最近修改</span>
+        </button>
+      </div>
+
+      <!-- 中间：双行认知分类胶囊矩阵 -->
+      <div class="flex-1 space-y-2 w-full overflow-x-auto pb-1">
+        <!-- 第一行：按领域分类 -->
+        <div class="flex items-center gap-1.5 flex-nowrap text-xs text-black">
+          <span class="text-black text-[11px] font-bold shrink-0 mr-1">领域:</span>
+          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="ai">
+            AI & 提示工程
+          </button>
+          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="dev">
+            全栈与架构
+          </button>
+          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="cognition">
+            认知与心智模型
+          </button>
+          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="philosophy">
+            科学与哲学随笔
+          </button>
+          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="gaming">
+            游戏机制与交互
+          </button>
+          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="reading">
+            读书沉思录
+          </button>
+        </div>
+
+        <!-- 第二行：按数字花园成熟度生命周期 -->
+        <div class="flex items-center gap-1.5 flex-nowrap text-xs text-black">
+          <span class="text-black text-[11px] font-bold shrink-0 mr-1">阶段:</span>
+          <button class="filter-stage-btn px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold" data-stage="seedling">
+            萌芽种子 ({seedlingCount})
+          </button>
+          <button class="filter-stage-btn px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold" data-stage="budding">
+            枝叶生长 ({buddingCount})
+          </button>
+          <button class="filter-stage-btn px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold cursor-pointer" data-stage="evergreen">
+            参天常青 ({evergreenCount})
+          </button>
+        </div>
+      </div>
+
+      <!-- 右侧：辅助模式切换 -->
+      <div class="flex items-center gap-2 border-t lg:border-t-0 lg:border-l border-black pt-2 lg:pt-0 lg:pl-3 shrink-0">
+        <button id="graphViewBtn" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs flex items-center transition-all text-black font-semibold">
+          知识图谱
+        </button>
+        <button id="timelineViewBtn" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs flex items-center transition-all text-black font-semibold">
+          演化日志
+        </button>
+      </div>
+
+    </div>
+  </div>
+</section>

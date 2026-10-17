@@ -1,0 +1,38 @@
+---
+// MindscapeBanner.astro - 顶部大幅画卷背景 Banner (世界观与精神宣言，零 emoji)
+interface Props {
+  currentStage?: string;
+}
+
+const { currentStage = 'Budding' } = Astro.props;
+---
+
+<section class="relative w-full h-44 md:h-52 overflow-hidden bg-white border-b-2 border-black select-none flex items-center">
+  <!-- 动态装饰图元 (纯白背景纯黑墨线拓扑) -->
+  <div class="absolute inset-0 opacity-60 pointer-events-none">
+    <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="15%" cy="30%" r="4" fill="#000000" class="pulse-glow"></circle>
+      <circle cx="22%" cy="60%" r="6" fill="#000000"></circle>
+      <circle cx="32%" cy="40%" r="5" fill="#000000"></circle>
+      <circle cx="75%" cy="35%" r="7" fill="#000000" class="pulse-glow"></circle>
+      <circle cx="85%" cy="55%" r="4" fill="#000000"></circle>
+      <line x1="15%" y1="30%" x2="22%" y2="60%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3"></line>
+      <line x1="22%" y1="60%" x2="32%" y2="40%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3"></line>
+      <line x1="75%" y1="35%" x2="85%" y2="55%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3"></line>
+      <path d="M 0 220 Q 250 150 500 190 T 1000 170 T 1600 200 T 2000 180 L 2000 260 L 0 260 Z" fill="none" stroke="#000000" stroke-width="1.5"></path>
+    </svg>
+  </div>
+
+  <!-- Banner 核心心情箴言 / 状态语 -->
+  <div class="relative z-10 max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <h2 class="text-xl md:text-3xl font-bold tracking-tight text-black flex flex-wrap items-center gap-3">
+      <span>“整合信息，希望发现新的突破”</span>
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-white border border-black text-black font-mono">
+        {currentStage}
+      </span>
+    </h2>
+    <p class="text-xs md:text-sm text-neutral-700 mt-2 max-w-2xl leading-relaxed font-medium">
+      念头通达。
+    </p>
+  </div>
+</section>

@@ -1,0 +1,319 @@
+---
+// index.astro - B站复刻·高密数字花园主页打开页 (宽屏1720px + 右侧一行3篇 + 底下一行5篇)
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MindscapeBanner from '../components/MindscapeBanner.astro';
+import MatrixFilter from '../components/MatrixFilter.astro';
+import HeroSpotlight from '../components/HeroSpotlight.astro';
+import CardGrid from '../components/CardGrid.astro';
+import { processNotesWithBacklinks } from '../utils/notes';
+
+// 1. 读取真实 Markdown 笔记并自动计算双向链接
+const rawNotes = await getCollection('notes');
+const allNotesWithLinks = processNotesWithBacklinks(rawNotes);
+
+// 2. 统计各阶段数量
+const totalCount = allNotesWithLinks.length;
+const seedlingCount = allNotesWithLinks.filter(n => n.entry.data.stage === 'seedling').length;
+const buddingCount = allNotesWithLinks.filter(n => n.entry.data.stage === 'budding').length;
+const evergreenCount = allNotesWithLinks.filter(n => n.entry.data.stage === 'evergreen').length;
+
+// 3. 筛选攻坚主线课题大卡片 (featured: true)
+const featuredItem = allNotesWithLinks.find(n => n.entry.data.featured) || allNotesWithLinks[0];
+
+// 4. 筛选首屏焦点区右侧卡片 (上排 3 篇 + 下排 3 篇，共 6 篇高能精选)
+const targetSpotlightIds = [
+  'from-factors-to-rational-game-subjectivity',
+  'island-economy-capital-emergence',
+  'why-machines-arrive-late-allen-hypothesis',
+  'deservingness-inflation-and-mirror-self',
+  'stock-game-and-incremental-growth',
+  'digital-avatar-memory'
+];
+
+const specifiedSpotlights = targetSpotlightIds
+  .map(id => allNotesWithLinks.find(n => n.entry.id === id))
+  .filter((n): n is NoteWithLinks => Boolean(n));
+
+const spotlightItems = specifiedSpotlights.length === 6 
+  ? specifiedSpotlights 
+  : allNotesWithLinks.filter(n => n.entry.id !== featuredItem?.entry.id).slice(0, 6);
+
+// 5. 下方 5 列卡片探索流
+const feedItems = allNotesWithLinks.filter(n => n.entry.id !== featuredItem?.entry.id);
+
+// 阶段映射文字
+const stageNameMap: Record<string, string> = {
+  seedling: 'Seedling',
+  budding: 'Budding',
+  evergreen: 'Evergreen'
+};
+
+// 格式化输出供前端使用的完整搜索与筛选数据
+const clientNotesPayload = allNotesWithLinks.map(item => ({
+  id: item.entry.id,
+  title: item.entry.data.title,
+  stage: stageNameMap[item.entry.data.stage] || item.entry.data.stage,
+  rawStage: item.entry.data.stage,
+  category: item.entry.data.category,
+  tag: item.entry.data.tags[0] ? `#${item.entry.data.tags[0]}` : '#思维',
+  tags: item.entry.data.tags || [],
+  summary: item.entry.data.summary,
+  code: item.entry.data.code || `[ ${item.entry.data.category.toUpperCase()} ]`,
+  readTime: item.entry.data.readTime,
+  updated: typeof item.entry.data.updated === 'string' ? item.entry.data.updated : item.entry.data.updated.toISOString().slice(0, 10),
+  linksCount: item.backlinkCount,
+}));
+
+// 下方卡片探索流客户端载荷
+const clientFeedPayload = feedItems.map(item => ({
+  id: item.entry.id,
+  title: item.entry.data.title,
+  stage: stageNameMap[item.entry.data.stage] || item.entry.data.stage,
+  rawStage: item.entry.data.stage,
+  category: item.entry.data.category,
+  tag: item.entry.data.tags[0] ? `#${item.entry.data.tags[0]}` : '#思维',
+  tags: item.entry.data.tags || [],
+  summary: item.entry.data.summary,
+  code: item.entry.data.code || `[ ${item.entry.data.category.toUpperCase()} ]`,
+  readTime: item.entry.data.readTime,
+  updated: typeof item.entry.data.updated === 'string' ? item.entry.data.updated : item.entry.data.updated.toISOString().slice(0, 10),
+  linksCount: item.backlinkCount,
+}));
+---
+
+<BaseLayout title="个人网站/数字花园主页布局 (黑白极简纯色版)">
+  <div id="layout-bilibili" class="transition-all duration-300">
+    <!-- 1. 顶部大幅画卷背景 Banner 组件 -->
+    <MindscapeBanner currentStage="Budding" />
+
+    <!-- 2. 双行高密度胶囊药丸矩阵组件 -->
+    <MatrixFilter 
+      seedlingCount={seedlingCount} 
+      buddingCount={buddingCount} 
+      evergreenCount={evergreenCount} 
+    />
+
+    <!-- 3. 首屏 2:3 焦点大攻坚区组件 (左侧大轮播 + 右侧一行3篇双行6篇，单击直达阅读器) -->
+    <HeroSpotlight 
+      featuredItem={featuredItem} 
+      spotlightItems={spotlightItems} 
+      allNotes={clientNotesPayload}
+    />
+
+    <!-- 4. 下方多列卡片网格探索流组件 (宽屏一行5篇，尺寸适度加大，单击直达阅读器) -->
+    <CardGrid 
+      feedItems={feedItems} 
+      totalCount={feedItems.length} 
+    />
+  </div>
+</BaseLayout>
+
+<!-- 注入客户端卡片流数据，驱动双行胶囊矩阵瞬时筛选与换一换重排 -->
+<script define:vars={{ clientFeedPayload }}>
+  const originalFeedNotes = clientFeedPayload || [];
+  let currentFeedPool = [...originalFeedNotes];
+  let activeSort = 'all'; // 'all' | 'hot' | 'recent'
+  let activeCategory = null; // null | string
+  let activeStage = null; // null | string
+
+  const cardsGrid = document.getElementById('cardsGrid');
+  const feedNotesCount = document.getElementById('feedNotesCount');
+
+  // 渲染单张卡片 HTML
+  function renderCard(item) {
+    return `
+      <a 
+        href="/garden/${item.id}.html"
+        class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white block text-black no-underline hover:border-2 transition-all shadow-xs"
+      >
+        <div>
+          <div class="relative w-full h-32 sm:h-36 rounded-lg overflow-hidden bg-white border border-black mb-2 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+            ${item.code}
+            <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[10px] text-black font-semibold">
+              ${item.stage}
+            </span>
+            <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[10px] text-black font-mono">
+              ${item.linksCount} 链接
+            </span>
+          </div>
+          <h4 class="text-xs sm:text-sm font-bold text-black group-hover:underline line-clamp-1 leading-snug">
+            ${item.title}
+          </h4>
+          <p class="text-[11px] text-neutral-600 line-clamp-2 mt-1 leading-relaxed">
+            ${item.summary}
+          </p>
+        </div>
+        <div class="flex items-center justify-between mt-2 pt-2 border-t border-neutral-200 text-[10px] text-neutral-600">
+          <span class="font-bold text-black">${item.tag}</span>
+          <span>${item.updated}</span>
+        </div>
+      </a>
+    `;
+  }
+
+  // 永久常驻在网格末尾的新建笔记虚线卡片 HTML
+  const newNoteCardHtml = `
+    <a 
+      href="/garden/new.html"
+      class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border-2 border-dashed border-black bg-white block text-black no-underline hover:bg-neutral-50 transition-all shadow-xs min-h-[220px]"
+    >
+      <div class="flex-1 flex flex-col items-center justify-center py-6 text-center">
+        <div class="w-12 h-12 rounded-full border-2 border-black flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+          <span class="text-2xl font-light leading-none">+</span>
+        </div>
+        <h4 class="text-sm font-bold text-black group-hover:underline mb-1">
+          新建思考笔记
+        </h4>
+        <p class="text-[11px] text-neutral-500">
+          在此添加新的 Markdown 想法
+        </p>
+      </div>
+      <div class="mt-2 pt-2 border-t border-neutral-200 text-center text-[10px] text-neutral-400 font-mono">
+        + 新增知识节点
+      </div>
+    </a>
+  `;
+
+  // 应用过滤与排序
+  function applyFiltersAndRender() {
+    let list = [...originalFeedNotes];
+
+    if (activeCategory) {
+      list = list.filter(item => item.category === activeCategory);
+    }
+
+    if (activeStage) {
+      list = list.filter(item => item.rawStage === activeStage);
+    }
+
+    if (activeSort === 'hot') {
+      list.sort((a, b) => (b.linksCount || 0) - (a.linksCount || 0));
+    } else if (activeSort === 'recent') {
+      list.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
+    }
+
+    currentFeedPool = list;
+
+    if (cardsGrid) {
+      if (list.length === 0) {
+        cardsGrid.innerHTML = `
+          <div class="col-span-full py-10 text-center text-xs text-neutral-500 border border-dashed border-black/30 rounded-xl bg-neutral-50">
+            暂无符合当前筛选条件的思考笔记，点击右侧卡片可新建此主题笔记。
+          </div>
+          ${newNoteCardHtml}
+        `;
+      } else {
+        cardsGrid.innerHTML = list.map(renderCard).join('') + newNoteCardHtml;
+      }
+    }
+
+    if (feedNotesCount) {
+      feedNotesCount.textContent = `共 ${list.length} 篇笔记`;
+    }
+
+    updateButtonStates();
+  }
+
+  // 更新胶囊矩阵高亮状态
+  function updateButtonStates() {
+    // 排序按钮高亮
+    document.querySelectorAll('.filter-type-btn').forEach(btn => {
+      const type = btn.getAttribute('data-type');
+      if (type === activeSort) {
+        btn.classList.add('bg-black', 'text-white', 'border-2', 'border-black');
+        btn.classList.remove('bg-white', 'text-black', 'border');
+      } else {
+        btn.classList.remove('bg-black', 'text-white', 'border-2');
+        btn.classList.add('bg-white', 'text-black', 'border');
+      }
+    });
+
+    // 领域分类高亮
+    document.querySelectorAll('.filter-cat-btn').forEach(btn => {
+      const cat = btn.getAttribute('data-cat');
+      if (cat === activeCategory) {
+        btn.classList.add('bg-black', 'text-white');
+        btn.classList.remove('bg-white', 'text-black');
+      } else {
+        btn.classList.remove('bg-black', 'text-white');
+        btn.classList.add('bg-white', 'text-black');
+      }
+    });
+
+    // 成熟度阶段高亮
+    document.querySelectorAll('.filter-stage-btn').forEach(btn => {
+      const stage = btn.getAttribute('data-stage');
+      if (stage === activeStage) {
+        btn.classList.add('bg-black', 'text-white');
+        btn.classList.remove('bg-white', 'text-black');
+      } else {
+        btn.classList.remove('bg-black', 'text-white');
+        btn.classList.add('bg-white', 'text-black');
+      }
+    });
+  }
+
+  // 绑定排序按钮点击事件
+  document.querySelectorAll('.filter-type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.getAttribute('data-type') || 'all';
+      if (type === 'all' && activeSort === 'all') {
+        // 再次点击 ALL 则重置所有分类与阶段
+        activeCategory = null;
+        activeStage = null;
+      }
+      activeSort = type;
+      applyFiltersAndRender();
+    });
+  });
+
+  // 绑定领域分类点击事件 (支持重复点击反选取消)
+  document.querySelectorAll('.filter-cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-cat');
+      if (activeCategory === cat) {
+        activeCategory = null;
+      } else {
+        activeCategory = cat;
+      }
+      applyFiltersAndRender();
+    });
+  });
+
+  // 绑定阶段点击事件 (支持重复点击反选取消)
+  document.querySelectorAll('.filter-stage-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const stage = btn.getAttribute('data-stage');
+      if (activeStage === stage) {
+        activeStage = null;
+      } else {
+        activeStage = stage;
+      }
+      applyFiltersAndRender();
+    });
+  });
+
+  // 换一换灵感洗牌：对当前视图池内的全部卡片打乱重排，保持卡片流完整展现，固定末尾加号卡片
+  document.getElementById('shuffleCardsBtn')?.addEventListener('click', () => {
+    if (currentFeedPool.length <= 1) return;
+    const pool = [...currentFeedPool];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    currentFeedPool = pool;
+    if (cardsGrid) {
+      cardsGrid.innerHTML = pool.map(renderCard).join('') + newNoteCardHtml;
+    }
+  });
+
+  // 3D 知识图谱与演化日志点击提示
+  document.getElementById('graphViewBtn')?.addEventListener('click', () => {
+    alert('极简 2D 知识拓扑力导向图谱功能正在规划建设中（阶段三上线）');
+  });
+
+  document.getElementById('timelineViewBtn')?.addEventListener('click', () => {
+    alert('思维演化时间轴与复盘轨迹功能正在规划建设中（阶段三上线）');
+  });
+</script>

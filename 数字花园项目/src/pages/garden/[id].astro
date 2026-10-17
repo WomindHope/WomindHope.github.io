@@ -1,0 +1,741 @@
+---
+// [id].astro - 独立文章深度阅读器与本地即时编辑器 (可读可编，零 emoji)
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { processNotesWithBacklinks, type NoteWithLinks } from '../../utils/notes';
+
+export async function getStaticPaths() {
+  const rawNotes = await getCollection('notes');
+  const allWithLinks = processNotesWithBacklinks(rawNotes);
+
+  return allWithLinks.map((item) => ({
+    params: { id: item.entry.id },
+    props: { currentNote: item, allNotes: allWithLinks },
+  }));
+}
+
+interface Props {
+  currentNote: NoteWithLinks;
+  allNotes: NoteWithLinks[];
+}
+
+const { currentNote, allNotes } = Astro.props;
+const { entry, backlinks, outlinks, backlinkCount } = currentNote;
+const { data, body } = entry;
+
+// 编译渲染 Markdown 与提取章节大纲
+const { Content, headings } = await render(entry);
+
+// 提取正文中的 H2 与 H3 标题构建目录大纲 (TOC)
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+// 阶段与分类映射
+const stageNameMap: Record<string, string> = {
+  seedling: '萌芽种子 Seedling',
+  budding: '枝叶生长 Budding',
+  evergreen: '参天常青 Evergreen'
+};
+
+const categoryNameMap: Record<string, string> = {
+  ai: 'AI & 提示工程',
+  dev: '全栈与架构',
+  cognition: '认知与心智模型',
+  philosophy: '科学与哲学随笔',
+  gaming: '游戏机制与交互',
+  reading: '读书沉思录'
+};
+
+// 预计算引用目标笔记的实体映射 (以便直接跳转，同时支持文章标题与 slug 引用)
+const titleToIdMap: Record<string, string> = {};
+allNotes.forEach(n => {
+  titleToIdMap[n.entry.data.title.toLowerCase().trim()] = n.entry.id;
+  titleToIdMap[n.entry.id.toLowerCase().trim()] = n.entry.id;
+});
+
+// 解析引用的外部笔记实体
+const outlinkNotes = outlinks.map(title => {
+  const matched = allNotes.find(n => 
+    n.entry.data.title.toLowerCase().trim() === title.toLowerCase().trim() ||
+    n.entry.id.toLowerCase().trim() === title.toLowerCase().trim()
+  );
+  return {
+    title: matched ? matched.entry.data.title : title,
+    id: matched?.entry.id || '',
+    stage: matched?.entry.data.stage ? stageNameMap[matched.entry.data.stage] : '待建节点',
+    summary: matched?.entry.data.summary || '该知识节点尚未建立单独卡片，可在正文中随时沉淀。',
+    exists: !!matched
+  };
+});
+---
+
+<BaseLayout title={`${data.title} | 数字花园知识中枢`} maxWidthClass="max-w-[2560px]">
+  <div class="w-full py-2 sm:py-4">
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+      
+      <!-- 左侧主栏 (自适应横向延展填满剩余空间) -->
+      <div class="flex-1 min-w-0">
+        <!-- 顶部面包屑与模式切换工具栏 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-black text-xs">
+          <div class="flex items-center gap-2">
+            <a href="/" class="px-2.5 py-1 rounded-md border border-black hover:bg-black hover:text-white transition-colors font-bold">
+              ← 返回数字花园主页
+            </a>
+            <span class="text-neutral-400">/</span>
+            <span class="font-medium text-neutral-600">{categoryNameMap[data.category] || data.category}</span>
+            <span class="text-neutral-400">/</span>
+            <span class="font-bold truncate max-w-[180px] sm:max-w-xs md:max-w-md lg:max-w-lg xl:max-w-xl 2xl:max-w-3xl">{data.title}</span>
+          </div>
+
+          <!-- 右侧：视图与编辑操作按钮 -->
+          <div class="flex items-center gap-2">
+            <button 
+              id="toggleRenderBtn" 
+              class="px-2.5 py-1.5 rounded-lg border border-black bg-white hover:bg-neutral-100 font-mono text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="切换正文渲染与未渲染状态 (快捷键: Ctrl + /)"
+            >
+              <span class="text-neutral-500">正文:</span>
+              <span id="renderStatusText" class="font-bold">渲染</span>
+              <kbd class="text-[10px] text-neutral-500 font-mono border border-black/30 px-1 py-0.2 rounded bg-neutral-50">Ctrl+/</kbd>
+            </button>
+
+            <button 
+              id="toggleEditModeBtn" 
+              class="px-3 py-1.5 rounded-lg border-2 border-black bg-white hover:bg-black hover:text-white transition-colors font-bold text-xs shadow-sm"
+            >
+              编辑本文
+            </button>
+            <button 
+              id="saveNoteBtn" 
+              class="hidden px-4 py-1.5 rounded-lg border-2 border-black bg-black text-white hover:bg-neutral-800 transition-colors font-bold text-xs shadow-sm"
+            >
+              保存修改
+            </button>
+            <button 
+              id="deleteNoteBtn" 
+              class="px-2.5 py-1.5 rounded-lg border border-black text-neutral-500 hover:text-black hover:border-2 transition-colors font-medium text-xs"
+              title="从本地磁盘中删除本篇笔记"
+            >
+              删除
+            </button>
+          </div>
+        </div>
+
+        <!-- 成功提示条 (动态唤起) -->
+        <div id="saveAlertBanner" class="hidden mb-6 p-3 bg-neutral-100 border-2 border-black rounded-xl text-xs font-bold flex items-center justify-between">
+          <span>已成功将更改持久化保存到本地 Markdown 源码文件！</span>
+          <span class="text-[11px] font-mono">已同步落盘</span>
+        </div>
+
+        <!-- 文章头部元数据卡片 -->
+        <header class="border-2 border-black rounded-2xl p-6 sm:p-8 bg-white mb-6">
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span class="px-2.5 py-0.5 rounded border border-black text-xs font-mono font-bold">
+              {data.code || `[ ${data.category.toUpperCase()} ]`}
+            </span>
+            <span class="px-2.5 py-0.5 rounded bg-black text-white text-xs font-semibold">
+              {stageNameMap[data.stage] || data.stage}
+            </span>
+            <span class="px-2.5 py-0.5 rounded border border-black text-xs font-mono">
+              {backlinkCount} 条反向双链引用
+            </span>
+          </div>
+
+          <!-- 标题展示与编辑态 -->
+          <div id="titleView">
+            <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-snug mb-4">
+              {data.title}
+            </h1>
+          </div>
+          <div id="titleEdit" class="hidden mb-4">
+            <label class="block text-xs font-bold text-neutral-500 mb-1">文章标题：</label>
+            <input 
+              id="editTitleInput" 
+              type="text" 
+              value={data.title} 
+              class="w-full text-xl sm:text-2xl font-black p-2 border-2 border-black rounded-lg focus:outline-none"
+            />
+          </div>
+
+          <!-- 核心金句摘要展示与编辑态 -->
+          <div id="summaryView" class="p-4 bg-neutral-50 rounded-xl border border-black mb-4">
+            <div class="text-xs font-bold text-neutral-500 mb-1">核心思考金句：</div>
+            <p class="text-sm font-medium leading-relaxed">
+              {data.summary}
+            </p>
+          </div>
+          <div id="summaryEdit" class="hidden mb-4">
+            <label class="block text-xs font-bold text-neutral-500 mb-1">核心金句摘要：</label>
+            <textarea 
+              id="editSummaryInput" 
+              rows="2" 
+              class="w-full text-xs sm:text-sm font-medium p-2.5 border-2 border-black rounded-lg focus:outline-none"
+            >{data.summary}</textarea>
+          </div>
+
+          <!-- 编辑模式下支持微调分类、阶段与标签 -->
+          <div id="metaEdit" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 pt-3 border-t border-black text-xs">
+            <div>
+              <label class="block font-bold text-neutral-600 mb-1">思维成熟度阶段：</label>
+              <select id="editStageSelect" class="w-full p-2 border border-black rounded-md bg-white">
+                <option value="seedling" selected={data.stage === 'seedling'}>萌芽种子 Seedling</option>
+                <option value="budding" selected={data.stage === 'budding'}>枝叶生长 Budding</option>
+                <option value="evergreen" selected={data.stage === 'evergreen'}>参天常青 Evergreen</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-neutral-600 mb-1">所属知识领域：</label>
+              <select id="editCategorySelect" class="w-full p-2 border border-black rounded-md bg-white">
+                <option value="ai" selected={data.category === 'ai'}>AI & 提示工程</option>
+                <option value="dev" selected={data.category === 'dev'}>全栈与架构</option>
+                <option value="cognition" selected={data.category === 'cognition'}>认知与心智模型</option>
+                <option value="philosophy" selected={data.category === 'philosophy'}>科学与哲学随笔</option>
+                <option value="gaming" selected={data.category === 'gaming'}>游戏机制与交互</option>
+                <option value="reading" selected={data.category === 'reading'}>读书沉思录</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-neutral-600 mb-1">文章标签 (多个标签以逗号或空格分隔)：</label>
+              <input 
+                id="editTagsInput" 
+                type="text" 
+                value={data.tags.join(', ')} 
+                placeholder="例如: 认知, 心智模型, 博弈论"
+                class="w-full p-2 border border-black rounded-md bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- 底部日期与标签 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-neutral-200 text-xs text-neutral-600 font-mono">
+            <div class="flex items-center gap-2">
+              <span>更新于 {data.updated}</span>
+              <span>·</span>
+              <span>预计阅读 {data.readTime}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              {data.tags.map(t => (
+                <span class="px-2 py-0.5 rounded border border-black text-black text-[11px] font-medium">
+                  #{t}
+                </span>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        <!-- 1. 阅读模式：排版正文区 (已渲染) -->
+        <article id="readerSection" class="border-2 border-black rounded-2xl p-6 sm:p-10 bg-white mb-6 shadow-sm">
+          <div class="prose max-w-none text-black leading-relaxed space-y-4">
+            <Content />
+          </div>
+        </article>
+
+        <!-- 1.5 纯文本源码模式：未渲染正文区 (Ctrl + / 切换) -->
+        <section id="rawSection" class="hidden border-2 border-black rounded-2xl p-6 sm:p-10 bg-white mb-6 shadow-sm">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-black text-xs text-neutral-500 font-mono">
+            <span>Markdown 纯文本源码 (未渲染)</span>
+            <span>快捷键 Ctrl + / 可切回排版渲染</span>
+          </div>
+          <pre id="rawContentPre" class="font-mono text-xs sm:text-sm text-black leading-relaxed whitespace-pre-wrap font-medium break-words overflow-x-auto select-text">{body}</pre>
+        </section>
+
+        <!-- 2. 编辑模式：即时 Markdown 编辑区 (默认隐藏，点击“编辑本文”展示) -->
+        <section id="editorSection" class="hidden border-2 border-black rounded-2xl p-6 bg-white mb-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3 text-xs">
+            <span class="font-bold">直接编辑 Markdown 源码：</span>
+            <span class="text-neutral-500 font-mono">支持 [[双向链接]] 语法</span>
+          </div>
+          <textarea 
+            id="markdownSourceEditor" 
+            rows="18" 
+            class="w-full font-mono text-xs sm:text-sm p-4 border-2 border-black rounded-xl focus:outline-none leading-relaxed bg-neutral-50"
+          >{body}</textarea>
+          <div class="mt-4 flex items-center justify-end gap-3 text-xs">
+            <button id="cancelEditBtn" class="px-4 py-2 rounded-lg border border-black hover:bg-neutral-100 font-semibold">
+              取消编辑
+            </button>
+            <button id="saveNoteBottomBtn" class="px-5 py-2 rounded-lg border-2 border-black bg-black text-white hover:bg-neutral-800 font-bold">
+              保存更改到本地文件
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右侧粘性侧边栏 (固定宽度，靠右自适应对齐，支持滚动吸顶) -->
+      <aside class="w-full lg:w-[400px] shrink-0 space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1">
+        
+        <!-- 正文大纲/目录 (TOC) -->
+        <div class="border-2 border-black rounded-2xl p-5 bg-white shadow-sm">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-black">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-xs uppercase tracking-wider">正文大纲</h3>
+              <span class="text-[10px] font-mono text-neutral-500">TOC</span>
+            </div>
+            <span class="font-mono text-xs font-bold text-neutral-600">{tocHeadings.length} 节</span>
+          </div>
+
+          {tocHeadings.length > 0 ? (
+            <nav class="space-y-1 text-xs">
+              {tocHeadings.map((h) => (
+                <a
+                  href={`#${h.slug}`}
+                  class={`toc-link block py-1.5 transition-colors no-underline leading-snug break-words ${
+                    h.depth === 2
+                      ? 'px-2.5 rounded-lg border border-transparent hover:border-black hover:bg-neutral-100 font-bold text-neutral-900'
+                      : 'pr-2.5 pl-5 rounded-r-lg border-l-2 border-l-neutral-300 hover:border-l-black hover:bg-neutral-100 text-neutral-600 hover:text-black font-medium ml-2'
+                  }`}
+                  title={h.text}
+                >
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          ) : (
+            <div class="text-xs text-neutral-400 py-3 text-center">
+              正文未设置章节大纲
+            </div>
+          )}
+        </div>
+
+        <!-- 双链中枢：本文引用的概念 (Outlinks) -->
+        <div class="border-2 border-black rounded-2xl p-5 bg-white shadow-sm">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-black">
+            <h3 class="font-bold text-xs uppercase tracking-wider">本文引用的概念 (Outlinks)</h3>
+            <span class="font-mono text-xs font-bold">{outlinkNotes.length}</span>
+          </div>
+          {outlinkNotes.length > 0 ? (
+            <div class="space-y-2.5">
+              {outlinkNotes.map(item => (
+                <a 
+                  href={item.exists ? `/garden/${item.id}.html` : `/garden/new.html?title=${encodeURIComponent(item.title)}`}
+                  class="block p-2.5 rounded-lg border border-black hover:bg-neutral-50 transition-colors group no-underline text-black"
+                  title={item.exists ? `查看笔记《${item.title}》` : `待建概念，点击一键新建《${item.title}》`}
+                >
+                  <div class="flex items-center justify-between text-xs font-bold mb-1">
+                    <span class="group-hover:underline">[[{item.title}]]</span>
+                    <span class={`text-[10px] px-1.5 py-0.5 rounded border ${item.exists ? 'border-black' : 'border-dashed border-black/60 text-neutral-500'}`}>{item.stage}</span>
+                  </div>
+                  <p class="text-[11px] text-neutral-600 line-clamp-1">{item.summary}</p>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div class="text-xs text-neutral-400 py-3 text-center">本文暂未通过 [[双链]] 引用其他笔记</div>
+          )}
+        </div>
+
+        <!-- 双链中枢：引用本文的笔记 (Backlinks) -->
+        <div class="border-2 border-black rounded-2xl p-5 bg-white shadow-sm">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-black">
+            <h3 class="font-bold text-xs uppercase tracking-wider">引用本文的笔记 (Backlinks)</h3>
+            <span class="font-mono text-xs font-bold">{backlinks.length}</span>
+          </div>
+          {backlinks.length > 0 ? (
+            <div class="space-y-2.5">
+              {backlinks.map(item => (
+                <a 
+                  href={`/garden/${item.id}.html`}
+                  class="block p-2.5 rounded-lg border border-black hover:bg-neutral-50 transition-colors group no-underline text-black"
+                >
+                  <div class="flex items-center justify-between text-xs font-bold mb-1">
+                    <span class="group-hover:underline">{item.title}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded border border-black">{stageNameMap[item.stage] || item.stage}</span>
+                  </div>
+                  <p class="text-[11px] text-neutral-600 line-clamp-1">{item.summary}</p>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div class="text-xs text-neutral-400 py-3 text-center">暂无其他笔记反向引用此节点</div>
+          )}
+        </div>
+
+      </aside>
+
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+  :global(#readerSection h1),
+  :global(#readerSection h2),
+  :global(#readerSection h3),
+  :global(#readerSection h4) {
+    scroll-margin-top: 5.5rem;
+  }
+  .toc-link.active {
+    background-color: #000 !important;
+    color: #fff !important;
+    border-color: #000 !important;
+  }
+  aside::-webkit-scrollbar {
+    width: 4px;
+  }
+  aside::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  aside::-webkit-scrollbar-thumb {
+    background: #000;
+    border-radius: 2px;
+  }
+</style>
+
+<!-- 客户端编辑与保存交互逻辑 -->
+<script define:vars={{ noteId: entry.id, noteCode: data.code, noteFeatured: data.featured, noteTags: data.tags, titleToIdMap }}>
+  const toggleBtn = document.getElementById('toggleEditModeBtn');
+  const saveBtn = document.getElementById('saveNoteBtn');
+  const saveBottomBtn = document.getElementById('saveNoteBottomBtn');
+  const cancelBtn = document.getElementById('cancelEditBtn');
+  const readerSection = document.getElementById('readerSection');
+  const rawSection = document.getElementById('rawSection');
+  const rawContentPre = document.getElementById('rawContentPre');
+  const editorSection = document.getElementById('editorSection');
+  const saveAlertBanner = document.getElementById('saveAlertBanner');
+
+  const toggleRenderBtn = document.getElementById('toggleRenderBtn');
+  const renderStatusText = document.getElementById('renderStatusText');
+
+  const titleView = document.getElementById('titleView');
+  const titleEdit = document.getElementById('titleEdit');
+  const summaryView = document.getElementById('summaryView');
+  const summaryEdit = document.getElementById('summaryEdit');
+  const metaEdit = document.getElementById('metaEdit');
+
+  const editTitleInput = document.getElementById('editTitleInput');
+  const editSummaryInput = document.getElementById('editSummaryInput');
+  const editStageSelect = document.getElementById('editStageSelect');
+  const editCategorySelect = document.getElementById('editCategorySelect');
+  const editTagsInput = document.getElementById('editTagsInput');
+  const markdownSourceEditor = document.getElementById('markdownSourceEditor');
+
+  let isEditing = false;
+  let isRawMode = false;
+
+  function setRawMode(raw) {
+    isRawMode = raw;
+    if (isRawMode) {
+      if (isEditing) {
+        setEditMode(false);
+      }
+      readerSection?.classList.add('hidden');
+      rawSection?.classList.remove('hidden');
+      if (renderStatusText) renderStatusText.innerText = '源码';
+      if (toggleRenderBtn) {
+        toggleRenderBtn.classList.add('bg-black', 'text-white');
+        toggleRenderBtn.classList.remove('bg-white', 'text-black');
+      }
+    } else {
+      rawSection?.classList.add('hidden');
+      if (!isEditing) {
+        readerSection?.classList.remove('hidden');
+      }
+      if (renderStatusText) renderStatusText.innerText = '渲染';
+      if (toggleRenderBtn) {
+        toggleRenderBtn.classList.remove('bg-black', 'text-white');
+        toggleRenderBtn.classList.add('bg-white', 'text-black');
+      }
+    }
+  }
+
+  function toggleRenderMode() {
+    setRawMode(!isRawMode);
+  }
+
+  toggleRenderBtn?.addEventListener('click', toggleRenderMode);
+
+  // 全局快捷键监听 Ctrl + / 与 Cmd + /
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === '/' || e.code === 'Slash')) {
+      e.preventDefault();
+      toggleRenderMode();
+    }
+  });
+
+  function setEditMode(editing) {
+    isEditing = editing;
+    if (isEditing) {
+      if (isRawMode) {
+        setRawMode(false);
+      }
+      readerSection.classList.add('hidden');
+      rawSection.classList.add('hidden');
+      editorSection.classList.remove('hidden');
+      titleView.classList.add('hidden');
+      titleEdit.classList.remove('hidden');
+      summaryView.classList.add('hidden');
+      summaryEdit.classList.remove('hidden');
+      metaEdit.classList.remove('hidden');
+
+      saveBtn.classList.remove('hidden');
+      toggleBtn.innerText = '退出编辑';
+    } else {
+      editorSection.classList.add('hidden');
+      titleView.classList.remove('hidden');
+      titleEdit.classList.add('hidden');
+      summaryView.classList.remove('hidden');
+      summaryEdit.classList.add('hidden');
+      metaEdit.classList.add('hidden');
+
+      saveBtn.classList.add('hidden');
+      toggleBtn.innerText = '编辑本文';
+
+      if (isRawMode) {
+        rawSection.classList.remove('hidden');
+        readerSection.classList.add('hidden');
+      } else {
+        readerSection.classList.remove('hidden');
+        rawSection.classList.add('hidden');
+      }
+    }
+  }
+
+  toggleBtn?.addEventListener('click', () => {
+    setEditMode(!isEditing);
+  });
+
+  cancelBtn?.addEventListener('click', () => {
+    setEditMode(false);
+  });
+
+  async function handleSave() {
+    const updatedTitle = editTitleInput?.value.trim() || '';
+    const updatedSummary = editSummaryInput?.value.trim() || '';
+    const updatedStage = editStageSelect?.value || 'seedling';
+    const updatedCategory = editCategorySelect?.value || 'cognition';
+    const updatedTags = editTagsInput 
+      ? editTagsInput.value.split(/[,，\s]+/).map(t => t.trim().replace(/^#/, '')).filter(Boolean)
+      : (noteTags || []);
+    const updatedContent = markdownSourceEditor?.value || '';
+
+    if (!updatedTitle) {
+      alert('文章标题不能为空！');
+      return;
+    }
+
+    try {
+      const resp = await fetch('/api/save-note', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: noteId,
+          title: updatedTitle,
+          summary: updatedSummary,
+          stage: updatedStage,
+          category: updatedCategory,
+          tags: updatedTags,
+          featured: noteFeatured,
+          content: updatedContent,
+          code: noteCode
+        })
+      });
+
+      const res = await resp.json();
+      if (res.success) {
+        if (rawContentPre) {
+          rawContentPre.textContent = updatedContent;
+        }
+        saveAlertBanner.classList.remove('hidden');
+        setEditMode(false);
+        // 1秒后重新加载页面以呈现全新编译好的内容
+        setTimeout(() => {
+          window.location.reload();
+        }, 800);
+      } else {
+        alert(`保存失败: ${res.message}`);
+      }
+    } catch (err) {
+      alert(`保存出错: ${err.message}`);
+    }
+  }
+
+  saveBtn?.addEventListener('click', handleSave);
+  saveBottomBtn?.addEventListener('click', handleSave);
+
+  // 删除本篇笔记 (从本地磁盘删除对应 .md 文件并返回主页)
+  document.getElementById('deleteNoteBtn')?.addEventListener('click', async () => {
+    const noteTitle = editTitleInput?.value || '这篇笔记';
+    const ok = confirm(`确定要在电脑本地磁盘中彻底删除《${noteTitle}》吗？\n（此操作不可撤销）`);
+    if (!ok) return;
+
+    try {
+      const resp = await fetch('/api/delete-note', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: noteId })
+      });
+      const res = await resp.json();
+      if (res.success) {
+        window.location.href = '/';
+      } else {
+        alert(`删除失败: ${res.message || '未知错误'}`);
+      }
+    } catch (err) {
+      alert(`删除请求出错: ${err.message}`);
+    }
+  });
+
+  // 强化正文内的 [[双链]]：将文本中的 [[...]] 变成可点击跳转的内链，同时保护代码块与行内代码 (使用原生 DOM 节点替换，防止 innerHTML 损坏实体)
+  const readerRoot = document.getElementById('readerSection');
+  if (readerRoot) {
+    const walker = document.createTreeWalker(readerRoot, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.parentElement?.closest('pre, code, a, script, style, textarea, input, select')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    const textNodes = [];
+    let currentNode = walker.nextNode();
+    while (currentNode) {
+      textNodes.push(currentNode);
+      currentNode = walker.nextNode();
+    }
+
+    textNodes.forEach(node => {
+      const val = node.nodeValue || '';
+      if (!val.includes('[[')) return;
+
+      const regex = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+      if (!regex.test(val)) return;
+      regex.lastIndex = 0;
+
+      const frag = document.createDocumentFragment();
+      let lastIndex = 0;
+      let match;
+
+      while ((match = regex.exec(val)) !== null) {
+        if (match.index > lastIndex) {
+          frag.appendChild(document.createTextNode(val.substring(lastIndex, match.index)));
+        }
+
+        const targetTitle = match[1].trim();
+        const alias = match[2]?.trim();
+        const display = alias || targetTitle;
+        const cleanTarget = targetTitle.toLowerCase();
+        const targetId = titleToIdMap[cleanTarget];
+
+        const a = document.createElement('a');
+        a.textContent = `[[${display}]]`;
+        if (targetId) {
+          a.href = `/garden/${targetId}.html`;
+          a.className = 'inline-block px-1.5 py-0.5 rounded border border-black bg-white hover:bg-black hover:text-white transition-colors text-xs font-semibold no-underline text-black font-mono';
+        } else {
+          a.href = `/garden/new.html?title=${encodeURIComponent(targetTitle)}`;
+          a.className = 'inline-block px-1.5 py-0.5 rounded border border-dashed border-black text-neutral-600 hover:bg-neutral-100 text-xs font-mono no-underline';
+          a.title = '待建概念，点击一键新建';
+        }
+        frag.appendChild(a);
+
+        lastIndex = match.index + match[0].length;
+      }
+
+      if (lastIndex < val.length) {
+        frag.appendChild(document.createTextNode(val.substring(lastIndex)));
+      }
+
+      node.replaceWith(frag);
+    });
+  }
+
+  // 目录大纲平滑滚动与联动
+  const tocLinks = document.querySelectorAll('.toc-link');
+  const headingElements = Array.from(document.querySelectorAll('#readerSection h2, #readerSection h3'));
+
+  tocLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href');
+      if (href && href.startsWith('#')) {
+        const rawId = href.slice(1);
+        const targetId = decodeURIComponent(rawId);
+        const targetEl = document.getElementById(targetId) || document.getElementById(rawId);
+        if (targetEl) {
+          e.preventDefault();
+          if (isEditing) {
+            return;
+          }
+          if (isRawMode) {
+            setRawMode(false);
+            requestAnimationFrame(() => {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          } else {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          history.pushState(null, '', href);
+          setTimeout(updateActiveToc, 120);
+        }
+      }
+    });
+  });
+
+  // 目录大纲阅读位置实时精准跟踪与高亮
+  function updateActiveToc() {
+    if (headingElements.length === 0 || tocLinks.length === 0) return;
+
+    // 页面到达或接近底部时激活最后一个大纲项
+    const isBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 60);
+    let activeId = '';
+
+    if (isBottom) {
+      activeId = headingElements[headingElements.length - 1].getAttribute('id') || '';
+    } else {
+      // 寻找在阅读判定基准线（顶导避让 120px）之上的最近标题
+      for (let i = 0; i < headingElements.length; i++) {
+        const top = headingElements[i].getBoundingClientRect().top;
+        if (top <= 120) {
+          activeId = headingElements[i].getAttribute('id') || '';
+        } else {
+          break;
+        }
+      }
+    }
+
+    // 若刚进入文章首屏且未越过首个标题，激活首个标题以提供视觉定位
+    if (!activeId && headingElements.length > 0) {
+      const firstTop = headingElements[0].getBoundingClientRect().top;
+      if (firstTop < window.innerHeight * 0.6) {
+        activeId = headingElements[0].getAttribute('id') || '';
+      }
+    }
+
+    let activeLink = null;
+    tocLinks.forEach(link => {
+      const href = link.getAttribute('href');
+      if (activeId && (href === `#${activeId}` || href === `#${encodeURIComponent(activeId)}`)) {
+        link.classList.add('active');
+        activeLink = link;
+      } else {
+        link.classList.remove('active');
+      }
+    });
+
+    // 当侧边栏在内部发生滚动时，保证激活项处于侧边栏可视范围内
+    if (activeLink) {
+      const aside = activeLink.closest('aside');
+      if (aside && aside.scrollHeight > aside.clientHeight) {
+        activeLink.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+  }
+
+  let isScrollScheduled = false;
+  function handleScrollThrottle() {
+    if (!isScrollScheduled) {
+      requestAnimationFrame(() => {
+        updateActiveToc();
+        isScrollScheduled = false;
+      });
+      isScrollScheduled = true;
+    }
+  }
+
+  window.addEventListener('scroll', handleScrollThrottle, { passive: true });
+  window.addEventListener('resize', handleScrollThrottle, { passive: true });
+
+  // 初始化时立即执行一次以匹配当前视口位置
+  updateActiveToc();
+</script>

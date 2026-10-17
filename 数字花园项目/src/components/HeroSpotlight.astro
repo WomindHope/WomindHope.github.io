@@ -1,0 +1,273 @@
+---
+// HeroSpotlight.astro - 首屏 2:3 超宽屏大焦点区 (左侧大幅轮播大卡片 + 右侧一行3篇双行6篇)
+import type { NoteWithLinks } from '../utils/notes';
+
+interface Props {
+  featuredItem: NoteWithLinks;
+  spotlightItems: NoteWithLinks[];
+  allNotes?: any[];
+}
+
+const { featuredItem, spotlightItems, allNotes = [] } = Astro.props;
+
+const stageNameMap: Record<string, string> = {
+  seedling: 'Seedling',
+  budding: 'Budding',
+  evergreen: 'Evergreen'
+};
+---
+
+<section class="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-2">
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+    
+    <!-- 左侧 2 列跨度：大幅滑动推荐核心大课题卡片 (支持每次刷新随机推荐4篇，图二全量按钮控制) -->
+    {featuredItem && (
+      <div 
+        id="heroCarouselContainer"
+        class="lg:col-span-2 group relative rounded-2xl overflow-hidden card-glass p-1 flex flex-col justify-between border-2 border-black bg-white text-black transition-all hover:shadow-2xl"
+      >
+        <div class="relative w-full h-[380px] md:h-[440px] lg:h-[480px] rounded-xl overflow-hidden bg-white border border-black flex flex-col justify-between">
+          
+          <!-- 全卡片底层跳转链接 (点击卡片任意非按钮区域直达笔记阅读器) -->
+          <a id="heroCardBgLink" href={`/garden/${featuredItem.entry.id}.html`} class="absolute inset-0 z-0 block cursor-pointer" aria-label="阅读此篇笔记"></a>
+
+          <!-- 封面背景效果图 (纯白底纯黑墨线大同心几何圆盘) -->
+          <svg class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100%" height="100%" fill="#ffffff"></rect>
+            <circle cx="50%" cy="40%" r="140" stroke="#000000" stroke-width="1.5" stroke-dasharray="6 8" fill="none" opacity="0.4"></circle>
+            <circle cx="50%" cy="40%" r="90" stroke="#000000" stroke-width="1.5" stroke-dasharray="4 6" fill="none" opacity="0.6"></circle>
+            <circle cx="50%" cy="40%" r="45" stroke="#000000" stroke-width="1" fill="none" opacity="0.3"></circle>
+            <text id="heroSvgCode" x="50%" y="42%" text-anchor="middle" fill="#000000" font-size="16" font-family="sans-serif" font-weight="900" letter-spacing="3">
+              {featuredItem.entry.data.code || 'CURRENT EPIC'}
+            </text>
+          </svg>
+          
+          <!-- 状态角标与双链数 -->
+          <div class="relative z-10 p-4 flex items-center justify-between pointer-events-none">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-md bg-white text-black border-2 border-black text-xs font-black tracking-wide shadow-sm">
+                重点关注
+              </span>
+              <span id="heroStageBadge" class="px-2.5 py-1 rounded-md bg-white border border-black text-black text-xs font-bold">
+                {stageNameMap[featuredItem.entry.data.stage]}
+              </span>
+            </div>
+            <div id="heroBacklinkBadge" class="px-3 py-1 rounded-md bg-white border-2 border-black text-black text-xs font-mono font-bold shadow-sm">
+              {featuredItem.backlinkCount} 条反向双链
+            </div>
+          </div>
+
+          <!-- 底部大标题摘要与控制条 -->
+          <div class="relative z-10 p-5 sm:p-6 bg-white/95 border-t-2 border-black backdrop-blur-xs">
+            <a id="heroTitleLink" href={`/garden/${featuredItem.entry.id}.html`} class="block group/title text-black no-underline">
+              <h3 id="heroTitle" class="text-xl sm:text-2xl font-black text-black group-hover/title:underline transition-colors leading-tight mb-2">
+                {featuredItem.entry.data.title}
+              </h3>
+              <p id="heroSummary" class="text-xs sm:text-sm text-neutral-700 line-clamp-2 leading-relaxed mb-4">
+                {featuredItem.entry.data.summary}
+              </p>
+            </a>
+            
+            <div class="flex items-center justify-between text-xs text-black pt-2 border-t border-neutral-300">
+              <span id="heroMeta" class="font-mono text-[11px] font-medium text-neutral-600">
+                更新于 {featuredItem.entry.data.updated} · 预计阅读 {featuredItem.entry.data.readTime}
+              </span>
+
+              <!-- 轮播指示点与前进后退箭头 (图二：全部做成按钮，z-20 确保精准点击) -->
+              <div class="relative z-20 flex items-center gap-2.5" id="heroControlsGroup">
+                <!-- 4个指示点按钮 -->
+                <div class="flex items-center gap-1.5 mr-1" id="heroDotsWrapper">
+                  <button type="button" data-index="0" class="hero-dot w-6 h-2 rounded-full bg-black cursor-pointer transition-all duration-200 focus:outline-none" title="推荐文章 1"></button>
+                  <button type="button" data-index="1" class="hero-dot w-2.5 h-2.5 rounded-full border border-black bg-white hover:bg-neutral-200 cursor-pointer transition-all duration-200 focus:outline-none" title="推荐文章 2"></button>
+                  <button type="button" data-index="2" class="hero-dot w-2.5 h-2.5 rounded-full border border-black bg-white hover:bg-neutral-200 cursor-pointer transition-all duration-200 focus:outline-none" title="推荐文章 3"></button>
+                  <button type="button" data-index="3" class="hero-dot w-2.5 h-2.5 rounded-full border border-black bg-white hover:bg-neutral-200 cursor-pointer transition-all duration-200 focus:outline-none" title="推荐文章 4"></button>
+                </div>
+
+                <!-- 前后切换方向按钮 (圆角方形框，黑框白底 hover反色) -->
+                <div class="flex items-center gap-1.5">
+                  <button 
+                    type="button" 
+                    id="heroPrevBtn" 
+                    class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border border-black bg-white hover:bg-black hover:text-white flex items-center justify-center text-xs font-mono font-bold transition-colors cursor-pointer focus:outline-none shadow-xs" 
+                    title="上一篇"
+                  >‹</button>
+                  <button 
+                    type="button" 
+                    id="heroNextBtn" 
+                    class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border border-black bg-white hover:bg-black hover:text-white flex items-center justify-center text-xs font-mono font-bold transition-colors cursor-pointer focus:outline-none shadow-xs" 
+                    title="下一篇"
+                  >›</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    <!-- 右侧 3 列跨度：首屏高能精选卡片 (一行 3 篇，上排 3 篇 + 下排 3 篇，共 6 篇) -->
+    <div class="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+      {spotlightItems.slice(0, 6).map(item => (
+        <a 
+          href={`/garden/${item.entry.id}.html`}
+          class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white block text-black no-underline hover:border-2 transition-all shadow-xs"
+        >
+          <div>
+            <div class="relative w-full h-28 sm:h-32 rounded-lg overflow-hidden bg-white border border-black mb-2 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
+              {item.entry.data.code || `[ ${item.entry.data.category.toUpperCase()} ]`}
+              <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[10px] text-black font-semibold">
+                {stageNameMap[item.entry.data.stage]}
+              </span>
+              <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[10px] text-black font-mono">
+                {item.backlinkCount} 链接
+              </span>
+            </div>
+            <h4 class="text-xs sm:text-sm font-bold text-black group-hover:underline line-clamp-1 leading-snug">
+              {item.entry.data.title}
+            </h4>
+            <p class="text-[11px] text-neutral-600 line-clamp-2 mt-1 leading-relaxed">
+              {item.entry.data.summary}
+            </p>
+          </div>
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-neutral-200 text-[10px] text-neutral-600">
+            <span class="font-bold text-black">#{item.entry.data.tags[0] || '知识'}</span>
+            <span>{item.entry.data.updated}</span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+  </div>
+</section>
+
+<!-- 客户端算法推荐与轮播交互逻辑 -->
+<script define:vars={{ initialNotesPool: allNotes, featuredId: featuredItem?.entry.id }}>
+  (function() {
+    // 优先使用传入的全部笔记池，降级使用 window.__GARDEN_NOTES__
+    const pool = (initialNotesPool && initialNotesPool.length > 0) 
+      ? initialNotesPool 
+      : (window.__GARDEN_NOTES__ || []);
+
+    if (!pool || pool.length === 0) return;
+
+    // 推荐算法：保留首屏主线课题为第 1 篇，从其余笔记中随机抽取 3 篇，彻底消除水合跳闪与卡片重复
+    function pickRandomN(items, n) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, n);
+    }
+
+    const featuredNote = pool.find(n => n.id === featuredId);
+    const otherNotes = pool.filter(n => n.id !== featuredId);
+    const recommendedList = featuredNote 
+      ? [featuredNote, ...pickRandomN(otherNotes, 3)] 
+      : pickRandomN(pool, 4);
+
+    if (recommendedList.length === 0) return;
+
+    let currentIndex = 0;
+    let timer = null;
+
+    const bgLink = document.getElementById('heroCardBgLink');
+    const titleLink = document.getElementById('heroTitleLink');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroSummary = document.getElementById('heroSummary');
+    const heroMeta = document.getElementById('heroMeta');
+    const heroSvgCode = document.getElementById('heroSvgCode');
+    const heroStageBadge = document.getElementById('heroStageBadge');
+    const heroBacklinkBadge = document.getElementById('heroBacklinkBadge');
+    const dots = document.querySelectorAll('.hero-dot');
+    const prevBtn = document.getElementById('heroPrevBtn');
+    const nextBtn = document.getElementById('heroNextBtn');
+    const container = document.getElementById('heroCarouselContainer');
+
+    function updateSlide(index) {
+      if (!recommendedList[index]) return;
+      currentIndex = index;
+      const note = recommendedList[currentIndex];
+
+      const noteUrl = `/garden/${note.id}.html`;
+      if (bgLink) bgLink.href = noteUrl;
+      if (titleLink) titleLink.href = noteUrl;
+
+      if (heroTitle) heroTitle.textContent = note.title;
+      if (heroSummary) heroSummary.textContent = note.summary;
+      if (heroMeta) heroMeta.textContent = `更新于 ${note.updated} · 预计阅读 ${note.readTime}`;
+      if (heroSvgCode) heroSvgCode.textContent = note.code || 'RECOMMENDED';
+      if (heroStageBadge) heroStageBadge.textContent = note.stage;
+      if (heroBacklinkBadge) heroBacklinkBadge.textContent = `${note.linksCount || 0} 条反向双链`;
+
+      dots.forEach((dot, idx) => {
+        if (idx === currentIndex) {
+          dot.className = 'hero-dot w-6 h-2 rounded-full bg-black cursor-pointer transition-all duration-200 focus:outline-none';
+        } else {
+          dot.className = 'hero-dot w-2.5 h-2.5 rounded-full border border-black bg-white hover:bg-neutral-200 cursor-pointer transition-all duration-200 focus:outline-none';
+        }
+      });
+    }
+
+    // 页面加载或刷新时立即呈现推荐第 1 篇
+    updateSlide(0);
+
+    // 图二：为所有指示点绑定点击按钮事件
+    dots.forEach((dot) => {
+      dot.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = parseInt(dot.getAttribute('data-index') || '0', 10);
+        updateSlide(idx);
+        restartTimer();
+      });
+    });
+
+    // 图二：为上翻/下翻箭头绑定按钮事件
+    prevBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const prevIdx = (currentIndex - 1 + recommendedList.length) % recommendedList.length;
+      updateSlide(prevIdx);
+      restartTimer();
+    });
+
+    nextBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextIdx = (currentIndex + 1) % recommendedList.length;
+      updateSlide(nextIdx);
+      restartTimer();
+    });
+
+    function nextSlide() {
+      const nextIdx = (currentIndex + 1) % recommendedList.length;
+      updateSlide(nextIdx);
+    }
+
+    function startTimer() {
+      if (!timer) {
+        timer = setInterval(nextSlide, 5000);
+      }
+    }
+
+    function stopTimer() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function restartTimer() {
+      stopTimer();
+      startTimer();
+    }
+
+    // 鼠标悬停卡片时暂停自动滚动，移出后恢复
+    container?.addEventListener('mouseenter', stopTimer);
+    container?.addEventListener('mouseleave', startTimer);
+
+    startTimer();
+  })();
+</script>

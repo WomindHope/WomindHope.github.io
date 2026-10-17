@@ -73,19 +73,107 @@
       </div>
     </div>
 
-    <!-- 居中：超大语义检索搜索栏 (带 Cmd+K 快速唤起提示) -->
-    <div class="flex-1 max-w-lg mx-2">
-      <div class="relative group">
+    <!-- 居中：B站风格就地搜索栏 (向下悬浮展开搜索建议面板，不弹遮罩窗口) -->
+    <div class="flex-1 max-w-lg mx-2 relative" id="searchContainer">
+      <div class="relative flex items-center">
         <input 
+          id="searchInput"
           type="text" 
           placeholder="搜索任何想法、读书笔记、代码片段或输入概念关键词..." 
-          onclick="toggleMockModal('cmd')"
-          class="w-full bg-white text-black placeholder-neutral-500 text-xs md:text-sm pl-4 pr-20 py-2 rounded-full border border-black focus:border-2 focus:border-black focus:outline-none transition-all cursor-pointer shadow-sm"
-          readonly
+          class="w-full bg-white text-black placeholder-neutral-500 text-xs md:text-sm pl-4 pr-24 py-2 rounded-full border border-black focus:outline-none focus:border-2 transition-all shadow-sm"
+          autocomplete="off"
         >
-        <span class="absolute right-2.5 top-1.5 px-2 py-0.5 bg-white text-[11px] font-mono text-black rounded-full border border-black">
-          Cmd+K
-        </span>
+        <!-- 快捷键与搜索图标 -->
+        <div class="absolute right-2.5 flex items-center gap-1.5">
+          <span class="hidden sm:inline-block px-1.5 py-0.5 bg-white text-[10px] font-mono text-black rounded border border-black select-none pointer-events-none">
+            Ctrl+K
+          </span>
+          <button onclick="handleSearchSubmit()" class="p-1 rounded-full hover:bg-neutral-100 text-black transition-colors" title="搜索">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- B站风格：向下悬浮展开的搜索建议与热搜面板 (绝对定位在搜索栏下方) -->
+      <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full mt-2 bg-white border-2 border-black rounded-2xl shadow-2xl z-50 overflow-hidden text-black">
+        
+        <!-- 默认状态：历史搜索 + 热搜排行榜 (B站经典双列榜单) -->
+        <div id="searchDefaultState" class="p-3.5 space-y-3.5">
+          <!-- 历史搜索记录 -->
+          <div>
+            <div class="flex items-center justify-between text-xs font-bold mb-2">
+              <span class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                历史搜索
+              </span>
+              <button onclick="clearSearchHistory()" class="text-[11px] text-neutral-500 hover:text-black font-normal hover:underline">清空记录</button>
+            </div>
+            <div id="searchHistoryTags" class="flex flex-wrap gap-1.5 text-xs">
+              <span onclick="applySearchTag('第一性原理')" class="px-2.5 py-1 rounded-full bg-white hover:bg-black hover:text-white border border-black cursor-pointer transition-colors text-[11px] font-medium">第一性原理</span>
+              <span onclick="applySearchTag('Agentic')" class="px-2.5 py-1 rounded-full bg-white hover:bg-black hover:text-white border border-black cursor-pointer transition-colors text-[11px] font-medium">Agentic 架构</span>
+              <span onclick="applySearchTag('Astro 5')" class="px-2.5 py-1 rounded-full bg-white hover:bg-black hover:text-white border border-black cursor-pointer transition-colors text-[11px] font-medium">Astro 5 Islands</span>
+            </div>
+          </div>
+
+          <!-- 花园热搜与焦点排行榜 (模拟 B站 1~6 序号带标榜单) -->
+          <div class="border-t border-black pt-3">
+            <div class="flex items-center justify-between text-xs font-bold mb-2">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-black"></span>
+                花园热搜与精选焦点
+              </span>
+              <span class="text-[10px] text-neutral-500 font-mono">HOT RANK</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs">
+              <div onclick="applySearchTag('打造AI原生的个人数字知识网络')" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer">
+                <span class="font-mono font-bold text-black w-4 text-center">1</span>
+                <span class="truncate flex-1 font-medium">打造 AI 原生知识网络</span>
+                <span class="text-[10px] px-1 bg-black text-white rounded font-bold">热</span>
+              </div>
+              <div onclick="applySearchTag('端侧向量索引')" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer">
+                <span class="font-mono font-bold text-black w-4 text-center">2</span>
+                <span class="truncate flex-1 font-medium">端侧向量索引在网站落地</span>
+                <span class="text-[10px] px-1 border border-black rounded">新</span>
+              </div>
+              <div onclick="applySearchTag('集异璧 GEB')" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer">
+                <span class="font-mono font-bold text-black w-4 text-center">3</span>
+                <span class="truncate flex-1 font-medium">《集异璧 GEB》核心自指</span>
+              </div>
+              <div onclick="applySearchTag('卡片盒笔记法')" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer">
+                <span class="font-mono font-bold text-neutral-500 w-4 text-center">4</span>
+                <span class="truncate flex-1">卡片盒笔记法原子化</span>
+              </div>
+              <div onclick="applySearchTag('图神经网络')" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer">
+                <span class="font-mono font-bold text-neutral-500 w-4 text-center">5</span>
+                <span class="truncate flex-1">GNN 与复杂网络拓扑</span>
+              </div>
+              <div onclick="applySearchTag('赛博朋克与数字分身')" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer">
+                <span class="font-mono font-bold text-neutral-500 w-4 text-center">6</span>
+                <span class="truncate flex-1">人类记忆的外部载体</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 键入状态：输入关键词时的实时模糊匹配建议流 -->
+        <div id="searchSuggestState" class="hidden p-2 text-xs divide-y divide-black/10">
+          <div class="px-2 py-1.5 text-[11px] text-neutral-500 font-bold flex justify-between">
+            <span>匹配的知识节点与笔记</span>
+            <span id="suggestCount" class="font-mono text-black font-bold">0 条结果</span>
+          </div>
+          <div id="suggestResults" class="space-y-1 pt-1 max-h-60 overflow-y-auto">
+            <!-- 由 JS 动态渲染匹配结果 -->
+          </div>
+        </div>
+
+        <!-- 底部快捷操作提示栏 -->
+        <div class="p-2 border-t border-black bg-neutral-50 flex items-center justify-between text-[11px] text-neutral-600 px-3">
+          <span>按 <kbd class="px-1 py-0.5 bg-white border border-black rounded text-[10px] font-mono text-black">Enter</kbd> 检索</span>
+          <span>按 <kbd class="px-1 py-0.5 bg-white border border-black rounded text-[10px] font-mono text-black">ESC</kbd> 收起面板</span>
+        </div>
+
       </div>
     </div>
 
@@ -601,35 +689,153 @@
     </div>
   </div>
 
-  <!-- 交互弹窗：全局命令栏模拟 (Cmd+K) -->
-  <div id="cmdModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-start justify-center pt-24 p-4" onclick="if(event.target===this) toggleMockModal('cmd')">
-    <div class="bg-white border-2 border-black rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden text-black">
-      <div class="p-3 border-b border-black flex items-center gap-3 bg-white">
-        <input type="text" placeholder="搜索整个第二大脑（支持语义联想，如'关于前端架构的思考'）..." class="w-full bg-transparent text-sm text-black focus:outline-none placeholder-neutral-500">
-        <kbd class="px-1.5 py-0.5 rounded bg-white text-[11px] font-mono text-black border border-black">ESC</kbd>
-      </div>
-      <div class="p-2 text-xs space-y-1 max-h-64 overflow-y-auto">
-        <div class="text-[11px] text-black px-3 py-1 font-bold">推荐命中的知识节点</div>
-        <div class="p-2.5 rounded-lg hover:border hover:border-black flex items-center justify-between cursor-pointer">
-          <span class="text-black font-medium">Agentic 架构的 4 种反射循环模式</span>
-          <span class="text-black font-mono text-[11px] font-bold">#AI</span>
-        </div>
-        <div class="p-2.5 rounded-lg hover:border hover:border-black flex items-center justify-between cursor-pointer">
-          <span class="text-black font-medium">端侧向量索引与知识库在个人网站的落地</span>
-          <span class="text-black font-mono text-[11px] font-bold">#架构</span>
-        </div>
-        <div class="p-2.5 rounded-lg hover:border hover:border-black flex items-center justify-between cursor-pointer">
-          <span class="text-black font-medium">《集异璧 GEB》核心脉络拆解</span>
-          <span class="text-black font-mono text-[11px] font-bold">#读书</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 页面交互脚本 -->
   <script>
 
-    // 弹窗控制
+    // 知识库模拟数据源 (用于实时联想推荐)
+    const searchArticles = [
+      { title: 'Agentic 架构的 4 种反射循环模式与评估', tag: '#智能体', stage: 'Evergreen' },
+      { title: '现代前端的 Islands 架构原理解析 (Astro/Fresh)', tag: '#前端架构', stage: 'Budding' },
+      { title: '卡片盒笔记法 (Zettelkasten) 的原子化与暗线链接', tag: '#方法论', stage: 'Evergreen' },
+      { title: '图神经网络 (GNN) 与复杂网络拓扑初探', tag: '#机器学习', stage: 'Seedling' },
+      { title: '认知框架：自底向上的第一性原理思维', tag: '#心智模型', stage: 'Budding' },
+      { title: '端侧向量索引与知识库在个人网站的落地', tag: '#架构实战', stage: 'Evergreen' },
+      { title: '赛博朋克与数字分身：人类记忆的外部载体', tag: '#哲学思考', stage: 'Seedling' },
+      { title: '《集异璧 GEB》核心脉络拆解与自指递归', tag: '#读书精读', stage: 'Evergreen' },
+      { title: '打造 AI 原生的现代个人知识花园网络', tag: '#主线课题', stage: 'Evergreen' }
+    ];
+
+    // 搜索容器及元素绑定
+    const searchContainer = document.getElementById('searchContainer');
+    const searchInput = document.getElementById('searchInput');
+    const searchDropdown = document.getElementById('searchDropdown');
+    const searchDefaultState = document.getElementById('searchDefaultState');
+    const searchSuggestState = document.getElementById('searchSuggestState');
+    const suggestResults = document.getElementById('suggestResults');
+    const suggestCount = document.getElementById('suggestCount');
+
+    function showDropdown() {
+      searchDropdown.classList.remove('hidden');
+    }
+
+    function hideDropdown() {
+      searchDropdown.classList.add('hidden');
+    }
+
+    // 实时键入联想处理 (B站风格：无输入展示历史+热搜，有输入展示联想列表)
+    function handleSearchInput(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        searchDefaultState.classList.remove('hidden');
+        searchSuggestState.classList.add('hidden');
+        return;
+      }
+      
+      searchDefaultState.classList.add('hidden');
+      searchSuggestState.classList.remove('hidden');
+
+      const matches = searchArticles.filter(item => 
+        item.title.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q)
+      );
+
+      suggestCount.innerText = `${matches.length} 条结果`;
+      if (matches.length === 0) {
+        suggestResults.innerHTML = `
+          <div class="p-3 text-center text-neutral-500 text-xs">
+            未发现与 "<span class="text-black font-semibold">${escapeHtml(q)}</span>" 相关的标题，按回车进行全库全文语义检索
+          </div>
+        `;
+      } else {
+        suggestResults.innerHTML = matches.map(item => `
+          <div onclick="selectSearchItem('${escapeHtml(item.title)}')" class="p-2 rounded-lg hover:bg-neutral-100 flex items-center justify-between cursor-pointer transition-colors">
+            <span class="text-black font-medium">${highlightMatch(item.title, q)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] px-1.5 py-0.5 rounded border border-black">${item.stage}</span>
+              <span class="font-mono text-[11px] font-bold">${item.tag}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function selectSearchItem(title) {
+      hideDropdown();
+      openNoteModal(title);
+    }
+
+    function applySearchTag(tag) {
+      searchInput.value = tag;
+      searchInput.focus();
+      handleSearchInput(tag);
+    }
+
+    function clearSearchHistory() {
+      const container = document.getElementById('searchHistoryTags');
+      container.innerHTML = '<span class="text-neutral-400 text-[11px]">暂无搜索记录</span>';
+    }
+
+    function handleSearchSubmit() {
+      const q = searchInput.value.trim();
+      if (q) {
+        hideDropdown();
+        alert(`触发全站深度检索："${q}"\n在 Astro 正式版本中将直接进入搜索结果流或筛选卡片！`);
+      }
+    }
+
+    function highlightMatch(text, query) {
+      const idx = text.toLowerCase().indexOf(query);
+      if (idx === -1) return escapeHtml(text);
+      const before = escapeHtml(text.substring(0, idx));
+      const match = escapeHtml(text.substring(idx, idx + query.length));
+      const after = escapeHtml(text.substring(idx + query.length));
+      return `${before}<mark class="bg-black text-white px-1 py-0.5 rounded font-bold">${match}</mark>${after}`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    // 交互监听：获得焦点展开
+    searchInput.addEventListener('focus', () => {
+      showDropdown();
+      if (searchInput.value.trim()) {
+        handleSearchInput(searchInput.value);
+      }
+    });
+
+    // 交互监听：键盘输入即时联想
+    searchInput.addEventListener('input', (e) => {
+      handleSearchInput(e.target.value);
+    });
+
+    // 回车搜索
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        handleSearchSubmit();
+      }
+    });
+
+    // 点击页面外部区域自动收起 (纯正 B 站体验)
+    document.addEventListener('click', (e) => {
+      if (!searchContainer.contains(e.target)) {
+        hideDropdown();
+      }
+    });
+
+    // 全局快捷键：Ctrl+K 或 Cmd+K 就地激活聚焦，ESC 键收起
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+        showDropdown();
+      } else if (e.key === 'Escape') {
+        hideDropdown();
+        searchInput.blur();
+      }
+    });
+
+    // 笔记详情预览弹窗控制
     function openNoteModal(title) {
       document.getElementById('modalNoteTitle').innerText = title;
       document.getElementById('noteModal').classList.remove('hidden');
@@ -638,11 +844,9 @@
       document.getElementById('noteModal').classList.add('hidden');
     }
 
+    // 其它辅助模态控制
     function toggleMockModal(type) {
-      if (type === 'cmd') {
-        const modal = document.getElementById('cmdModal');
-        modal.classList.toggle('hidden');
-      } else if (type === 'quickNote') {
+      if (type === 'quickNote') {
         alert('闪念录入：支持随时按快捷键在网站上记录一行想法，后台自动为你生成带有日期的草稿 Seedling Markdown 文件！');
       } else if (type === 'graph') {
         alert('知识图谱：基于 3D-force-graph 或 Cytoscape.js，把你的每一张卡片作为节点，互相有双链引用的节点由连线相连！');

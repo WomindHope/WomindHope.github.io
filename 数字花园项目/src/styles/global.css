@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 基础平滑滚动与纯黑白自定义滚动条 */
+html { 
+  scroll-behavior: smooth; 
+  background-color: #ffffff !important;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #ffffff; }
+::-webkit-scrollbar-thumb { background: #000000; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #000000; }
+
+body {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+/* 全局强制边框颜色与选区 */
+*, *::before, *::after {
+  border-color: #000000;
+}
+
+::selection {
+  background: #000000;
+  color: #ffffff;
+}
+
+.card-glass {
+  background: #ffffff !important;
+  border: 1px solid #000000 !important;
+}
+.card-glass:hover {
+  border-color: #000000 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* 脉冲与动画效果 */
+@keyframes pulse-slow {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.04); }
+}
+.pulse-glow {
+  animation: pulse-slow 6s ease-in-out infinite;
+}
