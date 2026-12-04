@@ -1,5 +1,5 @@
 ---
-// CardGrid.astro - 5 列多列知识流 (造型与间距 100% 呼应首屏卡片，超宽屏下一行5篇，零 emoji)
+// CardGrid.astro - 5 列高密知识卡片流（单一模板源，客户端直接通过 data-* 属性筛选重排）
 import type { NoteWithLinks } from '../utils/notes';
 
 interface Props {
@@ -10,80 +10,92 @@ interface Props {
 const { feedItems, totalCount } = Astro.props;
 
 const stageNameMap: Record<string, string> = {
-  seedling: 'Seedling',
-  budding: 'Budding',
-  evergreen: 'Evergreen'
+  seedling: '种子',
+  budding: '生长',
+  evergreen: '常青'
 };
+
+function formatDate(d: string | Date) {
+  return typeof d === 'string' ? d : d.toISOString().slice(0, 10);
+}
 ---
 
-<section class="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <!-- 分区小标题与换一换动作 -->
+<section class="py-2">
   <div class="flex items-center justify-between mb-4">
-    <div class="flex items-center gap-2">
-      <h3 class="text-base md:text-lg font-bold text-black">全部笔记与思考</h3>
-      <span id="feedNotesCount" class="text-xs text-neutral-500 hidden sm:inline">共 {totalCount} 篇笔记</span>
+    <div class="flex items-baseline gap-2.5">
+      <h2 class="text-base sm:text-lg font-bold text-[#111111]">全部笔记与思考</h2>
+      <span id="feedNotesCount" class="text-xs font-mono text-[#8a8a93]">共 {totalCount} 篇</span>
     </div>
-    
-    <button id="shuffleCardsBtn" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs text-black flex items-center transition-colors font-semibold shadow-xs">
+
+    <button
+      id="shuffleCardsBtn"
+      type="button"
+      class="px-3 py-1.5 rounded-lg bg-white border border-[#e4e4e7] hover:border-[#18181b] text-xs text-[#52525b] hover:text-[#111111] transition-colors font-medium"
+    >
       换一换
     </button>
   </div>
 
-  <!-- 响应式 5 列卡片大阵列 (间隙 gap-3.5 与造型完全对齐首屏右侧卡片) -->
+  <!-- 空筛选结果提示（默认隐藏） -->
+  <div
+    id="feedEmptyState"
+    class="hidden mb-4 py-10 px-4 text-center text-xs text-[#8a8a93] bg-white border border-dashed border-[#d4d4d8] rounded-2xl"
+  >
+    当前筛选条件下暂无笔记，点击下方卡片可新建对应主题的思考笔记。
+  </div>
+
+  <!-- 5 列响应式思考卡片网格 -->
   <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
-    {feedItems.map(item => (
-      <a 
-        href={`/garden/${item.entry.id}.html`}
-        class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border border-black bg-white block text-black no-underline hover:border-2 transition-all shadow-xs"
-      >
-        <div>
-          <!-- 封面：与首屏卡片完全一致的内嵌圆角框造型 -->
-          <div class="relative w-full h-32 sm:h-36 rounded-lg overflow-hidden bg-white border border-black mb-2 flex items-center justify-center font-mono text-xs font-bold tracking-wider group-hover:underline">
-            {item.entry.data.code || `[ ${item.entry.data.category.toUpperCase()} ]`}
-            <span class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-white border border-black text-[10px] text-black font-semibold">
-              {stageNameMap[item.entry.data.stage]}
-            </span>
-            <span class="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white border border-black text-[10px] text-black font-mono">
-              {item.backlinkCount} 链接
-            </span>
+    {feedItems.map((item, index) => {
+      const updatedStr = formatDate(item.entry.data.updated);
+      return (
+        <a
+          href={`/garden/${item.entry.id}.html`}
+          data-note-card="true"
+          data-index={index}
+          data-category={item.entry.data.category}
+          data-stage={item.entry.data.stage}
+          data-links={item.backlinkCount}
+          data-updated={updatedStr}
+          class="wb-card rounded-2xl p-4 flex flex-col justify-between group cursor-pointer text-[#111111] no-underline"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5 text-[11px] text-[#8a8a93]">
+              <span class="inline-flex items-center gap-1.5 font-medium text-[#52525b]">
+                <span class={`stage-dot stage-dot-${item.entry.data.stage}`}></span>
+                <span>{stageNameMap[item.entry.data.stage]}</span>
+              </span>
+              <span class="font-mono">{item.backlinkCount} 链</span>
+            </div>
+
+            <h3 class="text-[14.5px] font-bold text-[#111111] group-hover:underline underline-offset-4 decoration-1 line-clamp-2 leading-snug">
+              {item.entry.data.title}
+            </h3>
+
+            <p class="text-xs text-[#52525b] line-clamp-3 mt-2 leading-relaxed">
+              {item.entry.data.summary}
+            </p>
           </div>
 
-          <!-- 标题与核心摘要 -->
-          <h4 class="text-xs sm:text-sm font-bold text-black group-hover:underline line-clamp-1 leading-snug">
-            {item.entry.data.title}
-          </h4>
-          <p class="text-[11px] text-neutral-600 line-clamp-2 mt-1 leading-relaxed">
-            {item.entry.data.summary}
-          </p>
-        </div>
+          <div class="flex items-center justify-between mt-3.5 pt-2.5 border-t border-[#f1f1f3] text-[11px] text-[#8a8a93]">
+            <span class="font-medium text-[#52525b] truncate max-w-[60%]">#{item.entry.data.tags[0] || '思维'}</span>
+            <span class="font-mono shrink-0">{updatedStr}</span>
+          </div>
+        </a>
+      );
+    })}
 
-        <!-- 底部标签与更新时间 -->
-        <div class="flex items-center justify-between mt-2 pt-2 border-t border-neutral-200 text-[10px] text-neutral-600">
-          <span class="font-bold text-black">#{item.entry.data.tags[0] || '知识'}</span>
-          <span>{item.entry.data.updated}</span>
-        </div>
-      </a>
-    ))}
-
-    <!-- 末尾空白卡片：带加号，点击新建笔记 -->
-    <a 
+    <!-- 末尾固定新建笔记卡片 -->
+    <a
+      id="newNoteGridCard"
       href="/garden/new.html"
-      class="card-glass rounded-xl p-3 flex flex-col justify-between group cursor-pointer border-2 border-dashed border-black bg-white block text-black no-underline hover:bg-neutral-50 transition-all shadow-xs min-h-[220px]"
+      class="rounded-2xl p-4 flex flex-col items-center justify-center text-center group cursor-pointer border border-dashed border-[#d4d4d8] hover:border-[#18181b] bg-white/60 hover:bg-white text-[#52525b] hover:text-[#111111] no-underline transition-all min-h-[180px]"
     >
-      <div class="flex-1 flex flex-col items-center justify-center py-6 text-center">
-        <div class="w-12 h-12 rounded-full border-2 border-black flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-          <span class="text-2xl font-light leading-none">+</span>
-        </div>
-        <h4 class="text-sm font-bold text-black group-hover:underline mb-1">
-          新建思考笔记
-        </h4>
-        <p class="text-[11px] text-neutral-500">
-          在此添加新的 Markdown 想法
-        </p>
+      <div class="w-10 h-10 rounded-full border border-[#d4d4d8] group-hover:border-[#111111] flex items-center justify-center mb-2.5 transition-colors">
+        <span class="text-xl font-light leading-none text-[#111111]">+</span>
       </div>
-      <div class="mt-2 pt-2 border-t border-neutral-200 text-center text-[10px] text-neutral-400 font-mono">
-        + 新增知识节点
-      </div>
+      <div class="text-sm font-semibold text-[#111111] mb-1">新建思考笔记</div>
+      <div class="text-[11px] text-[#8a8a93]">直接落盘到本地知识库</div>
     </a>
   </div>
 </section>

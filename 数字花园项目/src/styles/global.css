@@ -2,44 +2,276 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 基础平滑滚动与纯黑白自定义滚动条 */
-html { 
-  scroll-behavior: smooth; 
-  background-color: #ffffff !important;
+:root {
+  --wb-bg: #f7f7f8;
+  --wb-surface: #ffffff;
+  --wb-subtle: #f1f1f3;
+  --wb-ink: #111111;
+  --wb-body: #27272a;
+  --wb-secondary: #52525b;
+  --wb-muted: #8a8a93;
+  --wb-border: #e4e4e7;
+  --wb-border-strong: #18181b;
 }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #ffffff; }
-::-webkit-scrollbar-thumb { background: #000000; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #000000; }
+
+/* 基础平滑滚动与克制灰阶滚动条 */
+html {
+  scroll-behavior: smooth;
+  background-color: var(--wb-bg);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #71717a;
+}
 
 body {
-  background-color: #ffffff !important;
-  color: #000000 !important;
+  background-color: var(--wb-bg);
+  color: var(--wb-ink);
 }
 
-/* 全局强制边框颜色与选区 */
+/* 柔和浅灰默认边框，纯黑留给交互激活态 */
 *, *::before, *::after {
-  border-color: #000000;
+  border-color: var(--wb-border);
 }
 
 ::selection {
-  background: #000000;
+  background: #111111;
   color: #ffffff;
 }
 
-.card-glass {
-  background: #ffffff !important;
-  border: 1px solid #000000 !important;
+/* 方向 B · 极简工作台通用卡片：固定 1px 边框，悬停无抖动 */
+.wb-card {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
-.card-glass:hover {
-  border-color: #000000 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+.wb-card:hover {
+  border-color: var(--wb-border-strong);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
 }
 
-/* 脉冲与动画效果 */
+/* 成熟度单色圆点标记（常青实心 / 生长半实 / 种子空心） */
+.stage-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.stage-dot-evergreen {
+  background-color: #111111;
+}
+.stage-dot-budding {
+  background: linear-gradient(90deg, #111111 50%, #ffffff 50%);
+  border: 1px solid #111111;
+}
+.stage-dot-seedling {
+  background-color: #ffffff;
+  border: 1px solid #71717a;
+}
+
+/* 正文阅读排版精修 */
+.prose-garden {
+  color: var(--wb-body);
+  font-size: 15.5px;
+  line-height: 1.9;
+}
+
+/* 自动隐藏正文中与页面主标题重复的首个一级标题 */
+.prose-garden > h1:first-child {
+  display: none;
+}
+
+.prose-garden h2 {
+  color: #111111;
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.4;
+  margin-top: 2.2em;
+  margin-bottom: 0.8em;
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.prose-garden h3 {
+  color: #111111;
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+}
+
+.prose-garden h4 {
+  color: #18181b;
+  font-weight: 600;
+  margin-top: 1.3em;
+  margin-bottom: 0.4em;
+}
+
+.prose-garden p {
+  margin-top: 0;
+  margin-bottom: 1.2em;
+}
+
+.prose-garden strong {
+  color: #111111;
+  font-weight: 700;
+}
+
+.prose-garden blockquote {
+  font-style: normal;
+  font-weight: 400;
+  color: #18181b;
+  background: #f7f7f8;
+  border-left: 3px solid #111111;
+  padding: 0.85em 1.15em;
+  margin: 1.4em 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.prose-garden blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-garden blockquote p::before,
+.prose-garden blockquote p::after {
+  content: none;
+}
+
+.prose-garden hr {
+  border-color: #e4e4e7;
+  margin: 2em 0;
+}
+
+.prose-garden ul,
+.prose-garden ol {
+  margin: 1em 0 1.25em;
+}
+
+.prose-garden li {
+  margin-top: 0.3em;
+  margin-bottom: 0.3em;
+}
+
+.prose-garden :not(pre) > code {
+  background: #f1f1f3;
+  color: #111111;
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  font-size: 0.88em;
+  font-weight: 500;
+}
+
+.prose-garden :not(pre) > code::before,
+.prose-garden :not(pre) > code::after {
+  content: none;
+}
+
+.prose-garden pre {
+  border-radius: 10px;
+  border: 1px solid #e4e4e7;
+  padding: 1rem 1.15rem;
+  margin: 1.4em 0;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.prose-garden table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  margin: 1.5em 0;
+}
+
+.prose-garden th {
+  background: #f7f7f8;
+  color: #111111;
+  font-weight: 600;
+  border: 1px solid #e4e4e7;
+  padding: 0.55em 0.75em;
+  text-align: left;
+}
+
+.prose-garden td {
+  border: 1px solid #e4e4e7;
+  padding: 0.55em 0.75em;
+}
+
+/* 降噪行内双链样式 */
+.garden-wikilink {
+  display: inline;
+  background: #f1f1f3;
+  color: #111111;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.93em;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.garden-wikilink::after {
+  content: " \2197";
+  font-size: 0.78em;
+  color: #8a8a93;
+  transition: color 0.14s ease;
+}
+.garden-wikilink:hover {
+  background: #111111;
+  color: #ffffff;
+}
+.garden-wikilink:hover::after {
+  color: #d4d4d8;
+}
+
+.garden-wikilink-missing {
+  display: inline;
+  color: #52525b;
+  border-bottom: 1px dashed #a1a1aa;
+  padding-bottom: 1px;
+  font-size: 0.95em;
+  text-decoration: none;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+.garden-wikilink-missing:hover {
+  color: #111111;
+  border-bottom-color: #111111;
+}
+
+/* 黑白 Mermaid 流程图容器 */
+.mermaid-diagram-card {
+  margin: 1.5em 0;
+  padding: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.mermaid-diagram-card svg {
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+/* 几何节点轻缓呼吸动画 */
 @keyframes pulse-slow {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.04); }
+  0%, 100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.78;
+  }
 }
 .pulse-glow {
   animation: pulse-slow 6s ease-in-out infinite;

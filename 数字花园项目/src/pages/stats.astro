@@ -1,0 +1,519 @@
+---
+// stats.astro - 过去 6 个月对话轮次趋势（方向 B · 极简工作台风格统一升级）
+import BaseLayout from '../layouts/BaseLayout.astro';
+import statsData from '../content/antigravity_stats.json';
+
+const {
+  startDate,
+  endDate,
+  totalTurns,
+  totalDays,
+  activeDays,
+  maxTurns,
+  maxTurnsDate,
+  dailyData
+} = statsData;
+
+const monthlyAggregates = [
+  { month: '2026-05', name: '5 月', turns: 182, activeDays: 9, totalDays: 31 },
+  { month: '2026-06', name: '6 月', turns: 494, activeDays: 16, totalDays: 30 },
+  { month: '2026-07', name: '7 月', turns: 106, activeDays: 8, totalDays: 31 },
+  { month: '2026-08', name: '8 月', turns: 133, activeDays: 14, totalDays: 31 },
+  { month: '2026-09', name: '9 月', turns: 522, activeDays: 23, totalDays: 30 },
+  { month: '2026-10', name: '10 月', turns: 660, activeDays: 31, totalDays: 31 },
+];
+
+const avgPerActiveDay = (totalTurns / activeDays).toFixed(1);
+const avgPerTotalDay = (totalTurns / totalDays).toFixed(1);
+---
+
+<BaseLayout title="对话轮次趋势 · 数字花园">
+  <div class="py-2 space-y-6">
+    <!-- 顶部标题与区间切换 -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#e4e4e7]">
+      <div>
+        <div class="flex items-center gap-2 text-xs text-[#8a8a93] mb-2">
+          <a href="/" class="text-[#111111] font-semibold hover:underline underline-offset-4 no-underline">
+            ← 返回主页
+          </a>
+          <span class="text-[#d4d4d8]">/</span>
+          <span>对话趋势</span>
+        </div>
+        <h1 class="text-2xl sm:text-[28px] font-bold text-[#111111] tracking-tight">
+          人机对话轮次趋势
+        </h1>
+        <p class="text-xs sm:text-sm text-[#52525b] mt-1">
+          统计区间：{startDate} 至 {endDate}（共 {totalDays} 天）
+        </p>
+      </div>
+
+      <!-- 柔和灰底分段切换 -->
+      <div class="inline-flex items-center gap-1 bg-[#f1f1f3] p-1 rounded-xl shrink-0 self-start sm:self-auto">
+        <button
+          type="button"
+          class="range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-all"
+          data-range="all"
+        >
+          全部（184 天）
+        </button>
+        <button
+          type="button"
+          class="range-btn px-3 py-1.5 text-xs font-medium rounded-lg text-[#52525b] hover:text-[#111111] transition-all"
+          data-range="90"
+        >
+          近 90 天
+        </button>
+        <button
+          type="button"
+          class="range-btn px-3 py-1.5 text-xs font-medium rounded-lg text-[#52525b] hover:text-[#111111] transition-all"
+          data-range="30"
+        >
+          近 30 天
+        </button>
+      </div>
+    </div>
+
+    <!-- 核心指标 4 列卡片 -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="wb-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="text-xs text-[#8a8a93] font-medium mb-2">过去 6 个月总轮次</div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-3xl sm:text-4xl font-bold font-mono text-[#111111]">{totalTurns.toLocaleString()}</span>
+          <span class="text-xs text-[#52525b]">轮</span>
+        </div>
+        <div class="text-[11px] text-[#8a8a93] mt-3 pt-2.5 border-t border-[#f1f1f3]">
+          全周期累计交互回合
+        </div>
+      </div>
+
+      <div class="wb-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="text-xs text-[#8a8a93] font-medium mb-2">活跃天数</div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-3xl sm:text-4xl font-bold font-mono text-[#111111]">{activeDays}</span>
+          <span class="text-xs text-[#52525b]">/ {totalDays} 天</span>
+        </div>
+        <div class="text-[11px] text-[#8a8a93] mt-3 pt-2.5 border-t border-[#f1f1f3]">
+          活跃率 {((activeDays / totalDays) * 100).toFixed(1)}% · 10 月全勤 31 天
+        </div>
+      </div>
+
+      <div class="wb-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="text-xs text-[#8a8a93] font-medium mb-2">单日最高峰值</div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-3xl sm:text-4xl font-bold font-mono text-[#111111]">{maxTurns}</span>
+          <span class="text-xs text-[#52525b]">轮</span>
+        </div>
+        <div class="text-[11px] text-[#8a8a93] mt-3 pt-2.5 border-t border-[#f1f1f3] font-mono">
+          {maxTurnsDate}
+        </div>
+      </div>
+
+      <div class="wb-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="text-xs text-[#8a8a93] font-medium mb-2">活跃日均轮次</div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-3xl sm:text-4xl font-bold font-mono text-[#111111]">{avgPerActiveDay}</span>
+          <span class="text-xs text-[#52525b]">轮/天</span>
+        </div>
+        <div class="text-[11px] text-[#8a8a93] mt-3 pt-2.5 border-t border-[#f1f1f3]">
+          全期总日均 {avgPerTotalDay} 轮/天
+        </div>
+      </div>
+    </div>
+
+    <!-- 折线图主面板 -->
+    <div class="bg-white border border-[#e4e4e7] rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] relative">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+        <div>
+          <h2 class="text-base font-bold text-[#111111] flex flex-wrap items-center gap-2">
+            <span>每日对话轮次走势</span>
+            <span id="currentRangeLabel" class="text-xs font-normal text-[#8a8a93] font-mono">
+              ({startDate} ~ {endDate} · 共 {totalDays} 天)
+            </span>
+          </h2>
+          <p class="text-xs text-[#8a8a93] mt-0.5">
+            悬停查看单日轮次，点击节点可锁定下方详情
+          </p>
+        </div>
+
+        <div class="flex items-center gap-4 text-xs text-[#52525b]">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-0.5 bg-[#111111] inline-block"></span>
+            <span>轮次折线</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full border border-[#111111] bg-white inline-block"></span>
+            <span>活跃日</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative w-full overflow-hidden select-none" id="chartContainer">
+        <svg
+          id="trendChart"
+          class="w-full h-[300px] sm:h-[380px] overflow-visible"
+          viewBox="0 0 1200 400"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#111111" stop-opacity="0.09" />
+              <stop offset="100%" stop-color="#111111" stop-opacity="0.005" />
+            </linearGradient>
+          </defs>
+
+          <g id="gridLines" class="text-[11px] font-mono fill-[#8a8a93] stroke-[#e4e4e7]">
+            <line x1="60" y1="40" x2="1180" y2="40" stroke-dasharray="3 3" />
+            <text x="50" y="44" text-anchor="end" class="fill-[#8a8a93] font-mono">120</text>
+            <line x1="60" y1="115" x2="1180" y2="115" stroke-dasharray="3 3" />
+            <text x="50" y="119" text-anchor="end" class="fill-[#8a8a93] font-mono">90</text>
+            <line x1="60" y1="190" x2="1180" y2="190" stroke-dasharray="3 3" />
+            <text x="50" y="194" text-anchor="end" class="fill-[#8a8a93] font-mono">60</text>
+            <line x1="60" y1="265" x2="1180" y2="265" stroke-dasharray="3 3" />
+            <text x="50" y="269" text-anchor="end" class="fill-[#8a8a93] font-mono">30</text>
+            <line x1="60" y1="340" x2="1180" y2="340" stroke="#18181b" stroke-width="1.2" />
+            <text x="50" y="344" text-anchor="end" class="fill-[#8a8a93] font-mono">0</text>
+          </g>
+
+          <g id="xAxisLabels" class="text-[11px] font-mono fill-[#71717a]"></g>
+          <path id="areaPath" fill="url(#areaGradient)" d="" />
+          <path
+            id="linePath"
+            fill="none"
+            stroke="#111111"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            d=""
+          />
+          <g id="dataPoints"></g>
+
+          <g id="hoverIndicator" class="opacity-0 transition-opacity duration-150 pointer-events-none">
+            <line id="crosshairLine" x1="0" y1="40" x2="0" y2="340" stroke="#71717a" stroke-width="1" stroke-dasharray="2 2" />
+            <circle id="highlightCircleOuter" cx="0" cy="0" r="5.5" fill="#111111" />
+            <circle id="highlightCircleInner" cx="0" cy="0" r="2.5" fill="#ffffff" />
+          </g>
+        </svg>
+
+        <!-- 浮动信息卡片 -->
+        <div
+          id="chartTooltip"
+          class="hidden absolute pointer-events-none z-30 bg-white border border-[#18181b] rounded-xl p-3 shadow-[0_10px_28px_rgba(0,0,0,0.12)] transition-all duration-75 text-xs min-w-[155px]"
+          style="top: 0; left: 0;"
+        >
+          <div class="font-mono text-[#8a8a93] border-b border-[#f1f1f3] pb-1 mb-1.5" id="tooltipDate">
+            2026-10-31
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-2xl font-bold font-mono text-[#111111]" id="tooltipTurns">29</span>
+            <span class="text-[#52525b]">轮对话</span>
+          </div>
+          <div class="text-[11px] text-[#8a8a93] mt-1" id="tooltipDesc">
+            高于活跃日均
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部单日速查行 -->
+      <div id="selectedDetailCard" class="mt-4 pt-3.5 border-t border-[#f1f1f3] flex flex-wrap items-center justify-between gap-3 text-xs text-[#52525b]">
+        <div class="flex items-center gap-2.5">
+          <span class="text-[#8a8a93]">当前日期</span>
+          <span id="detailDate" class="font-mono font-semibold text-[#111111] bg-[#f1f1f3] px-2 py-0.5 rounded-md">
+            2026-10-31
+          </span>
+          <span id="detailWeekday">星期六</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span>当日：<strong id="detailTurns" class="font-mono text-sm text-[#111111]">29</strong> 轮</span>
+          <span class="text-[#d4d4d8]">·</span>
+          <span id="detailStatus" class="text-[#111111] font-medium">持续活跃交流</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 月度分布 -->
+    <div class="bg-white border border-[#e4e4e7] rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <div class="pb-3 mb-4 border-b border-[#f1f1f3] flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-[#111111]">月度节奏分布</h3>
+          <p class="text-xs text-[#8a8a93] mt-0.5">各月份对话轮次与活跃天数对照</p>
+        </div>
+        <span class="text-xs font-mono text-[#8a8a93]">近 6 个月</span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {monthlyAggregates.map(item => {
+          const maxMonthlyTurns = 660;
+          const widthPercent = Math.max(12, Math.round((item.turns / maxMonthlyTurns) * 100));
+          return (
+            <div class="wb-card rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-semibold text-sm text-[#111111]">{item.name}</span>
+                  <span class="text-[10px] font-mono text-[#8a8a93]">{item.month}</span>
+                </div>
+                <div class="text-2xl font-bold font-mono text-[#111111]">
+                  {item.turns}
+                  <span class="text-xs font-normal font-sans text-[#8a8a93] ml-0.5">轮</span>
+                </div>
+              </div>
+
+              <div class="my-3">
+                <div class="w-full bg-[#f1f1f3] h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-[#111111] h-full rounded-full" style={`width: ${widthPercent}%`}></div>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-[#8a8a93] space-y-1 pt-2 border-t border-[#f1f1f3]">
+                <div class="flex justify-between">
+                  <span>活跃</span>
+                  <span class="font-mono text-[#52525b]">{item.activeDays}/{item.totalDays} 天</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>占比</span>
+                  <span class="font-mono text-[#52525b]">{((item.turns / totalTurns) * 100).toFixed(1)}%</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ dailyData, totalTurns, maxTurns, maxTurnsDate, avgPerActiveDay }}>
+  const rawData = dailyData || [];
+  let currentRange = 'all';
+
+  const svg = document.getElementById('trendChart');
+  const linePath = document.getElementById('linePath');
+  const areaPath = document.getElementById('areaPath');
+  const dataPointsGroup = document.getElementById('dataPoints');
+  const xAxisGroup = document.getElementById('xAxisLabels');
+  const hoverIndicator = document.getElementById('hoverIndicator');
+  const crosshairLine = document.getElementById('crosshairLine');
+  const highlightCircleOuter = document.getElementById('highlightCircleOuter');
+  const highlightCircleInner = document.getElementById('highlightCircleInner');
+  const tooltip = document.getElementById('chartTooltip');
+  const tooltipDate = document.getElementById('tooltipDate');
+  const tooltipTurns = document.getElementById('tooltipTurns');
+  const tooltipDesc = document.getElementById('tooltipDesc');
+  const currentRangeLabel = document.getElementById('currentRangeLabel');
+
+  const detailDate = document.getElementById('detailDate');
+  const detailWeekday = document.getElementById('detailWeekday');
+  const detailTurns = document.getElementById('detailTurns');
+  const detailStatus = document.getElementById('detailStatus');
+  const rangeButtons = document.querySelectorAll('.range-btn');
+
+  const SVG_WIDTH = 1200;
+  const SVG_HEIGHT = 400;
+  const PADDING_LEFT = 60;
+  const PADDING_RIGHT = 20;
+  const PADDING_TOP = 40;
+  const PADDING_BOTTOM = 60;
+  const CHART_WIDTH = SVG_WIDTH - PADDING_LEFT - PADDING_RIGHT;
+  const CHART_HEIGHT = SVG_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
+  const Y_MAX = 120;
+
+  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+  function getFilteredData() {
+    if (currentRange === '30') return rawData.slice(-30);
+    if (currentRange === '90') return rawData.slice(-90);
+    return rawData;
+  }
+
+  function getCoordinates(data) {
+    const count = data.length;
+    return data.map((item, idx) => {
+      const x = PADDING_LEFT + (idx / Math.max(1, count - 1)) * CHART_WIDTH;
+      const y = PADDING_TOP + (1 - Math.min(item.turns, Y_MAX) / Y_MAX) * CHART_HEIGHT;
+      return { ...item, x, y };
+    });
+  }
+
+  function renderChart() {
+    const filtered = getFilteredData();
+    const points = getCoordinates(filtered);
+    if (points.length === 0) return;
+
+    let lineD = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+    for (let i = 1; i < points.length; i++) {
+      lineD += ` L ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}`;
+    }
+    linePath.setAttribute('d', lineD);
+
+    const lastX = points[points.length - 1].x.toFixed(1);
+    const firstX = points[0].x.toFixed(1);
+    const bottomY = (PADDING_TOP + CHART_HEIGHT).toFixed(1);
+    areaPath.setAttribute('d', `${lineD} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`);
+
+    xAxisGroup.innerHTML = '';
+    const labelIndices = [];
+    if (currentRange === '30') {
+      for (let i = 0; i < points.length; i += 5) labelIndices.push(i);
+      if (!labelIndices.includes(points.length - 1)) labelIndices.push(points.length - 1);
+    } else if (currentRange === '90') {
+      for (let i = 0; i < points.length; i += 15) labelIndices.push(i);
+      if (!labelIndices.includes(points.length - 1)) labelIndices.push(points.length - 1);
+    } else {
+      points.forEach((p, idx) => {
+        if (p.date.endsWith('-01') || idx === 0 || idx === points.length - 1) {
+          labelIndices.push(idx);
+        }
+      });
+    }
+
+    labelIndices.forEach(idx => {
+      const p = points[idx];
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', p.x.toString());
+      text.setAttribute('y', (PADDING_TOP + CHART_HEIGHT + 24).toString());
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('class', 'fill-[#8a8a93] font-mono text-[11px]');
+      text.textContent = p.date.slice(5);
+      xAxisGroup.appendChild(text);
+
+      const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      tick.setAttribute('x1', p.x.toString());
+      tick.setAttribute('y1', (PADDING_TOP + CHART_HEIGHT).toString());
+      tick.setAttribute('x2', p.x.toString());
+      tick.setAttribute('y2', (PADDING_TOP + CHART_HEIGHT + 5).toString());
+      tick.setAttribute('stroke', '#d4d4d8');
+      tick.setAttribute('stroke-width', '1');
+      xAxisGroup.appendChild(tick);
+    });
+
+    dataPointsGroup.innerHTML = '';
+    points.forEach((p, idx) => {
+      if (p.turns > 0) {
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', p.x.toString());
+        circle.setAttribute('cy', p.y.toString());
+        const isPeak = p.turns >= 100;
+        circle.setAttribute('r', isPeak ? '5' : (p.turns >= 40 ? '3.5' : '2.2'));
+        circle.setAttribute('fill', isPeak ? '#111111' : '#ffffff');
+        circle.setAttribute('stroke', '#111111');
+        circle.setAttribute('stroke-width', isPeak ? '2' : '1.4');
+        circle.setAttribute('class', 'cursor-pointer');
+        circle.setAttribute('data-index', idx.toString());
+        dataPointsGroup.appendChild(circle);
+      }
+    });
+
+    if (currentRangeLabel) {
+      currentRangeLabel.textContent = `(${points[0].date} ~ ${points[points.length - 1].date} · 共 ${points.length} 天)`;
+    }
+  }
+
+  function updateDetailPanel(item) {
+    if (!detailDate) return;
+    detailDate.textContent = item.date;
+    const dObj = new Date(item.date);
+    detailWeekday.textContent = weekdays[dObj.getDay()];
+    detailTurns.textContent = item.turns.toString();
+
+    if (item.turns === 0) {
+      detailStatus.textContent = '静心沉淀 / 无直接对话';
+    } else if (item.turns >= 100) {
+      detailStatus.textContent = '单日最高峰值';
+    } else if (item.turns >= 50) {
+      detailStatus.textContent = '高强度推演';
+    } else if (item.turns >= 20) {
+      detailStatus.textContent = '稳健持续迭代';
+    } else {
+      detailStatus.textContent = '轻量随笔与速查';
+    }
+  }
+
+  if (svg) {
+    svg.addEventListener('mousemove', (e) => {
+      const rect = svg.getBoundingClientRect();
+      const clientX = e.clientX - rect.left;
+      const svgX = (clientX / rect.width) * SVG_WIDTH;
+      const points = getCoordinates(getFilteredData());
+
+      let closest = points[0];
+      let minDiff = Math.abs(points[0].x - svgX);
+      for (let i = 1; i < points.length; i++) {
+        const diff = Math.abs(points[i].x - svgX);
+        if (diff < minDiff) {
+          minDiff = diff;
+          closest = points[i];
+        }
+      }
+
+      if (closest) {
+        crosshairLine.setAttribute('x1', closest.x.toString());
+        crosshairLine.setAttribute('x2', closest.x.toString());
+        highlightCircleOuter.setAttribute('cx', closest.x.toString());
+        highlightCircleOuter.setAttribute('cy', closest.y.toString());
+        highlightCircleInner.setAttribute('cx', closest.x.toString());
+        highlightCircleInner.setAttribute('cy', closest.y.toString());
+        hoverIndicator.classList.remove('opacity-0');
+
+        const dObj = new Date(closest.date);
+        tooltipDate.textContent = `${closest.date} (${weekdays[dObj.getDay()]})`;
+        tooltipTurns.textContent = closest.turns.toString();
+
+        if (closest.turns === 0) {
+          tooltipDesc.textContent = '本日无直接对话记录';
+        } else if (closest.turns >= 50) {
+          tooltipDesc.textContent = `高于活跃日均 ${(closest.turns - parseFloat(avgPerActiveDay)).toFixed(1)} 轮`;
+        } else {
+          tooltipDesc.textContent = closest.turns > parseFloat(avgPerActiveDay) ? '高于活跃日均' : '平稳持续对话';
+        }
+
+        const containerRect = document.getElementById('chartContainer').getBoundingClientRect();
+        const screenX = (closest.x / SVG_WIDTH) * rect.width;
+        const screenY = (closest.y / SVG_HEIGHT) * rect.height;
+
+        let leftPos = screenX - 78;
+        if (leftPos < 10) leftPos = 10;
+        if (leftPos + 175 > containerRect.width) leftPos = containerRect.width - 185;
+
+        let topPos = screenY - 92;
+        if (topPos < 10) topPos = screenY + 20;
+
+        tooltip.style.left = `${leftPos}px`;
+        tooltip.style.top = `${topPos}px`;
+        tooltip.classList.remove('hidden');
+
+        updateDetailPanel(closest);
+      }
+    });
+
+    svg.addEventListener('mouseleave', () => {
+      hoverIndicator.classList.add('opacity-0');
+      tooltip.classList.add('hidden');
+    });
+
+    svg.addEventListener('click', (e) => {
+      const target = e.target;
+      if (target && target.tagName === 'circle' && target.hasAttribute('data-index')) {
+        const idx = parseInt(target.getAttribute('data-index'), 10);
+        const p = getFilteredData()[idx];
+        if (p) updateDetailPanel(p);
+      }
+    });
+  }
+
+  rangeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      rangeButtons.forEach(b => {
+        b.classList.remove('bg-white', 'text-[#111111]', 'font-semibold', 'shadow-[0_1px_2px_rgba(0,0,0,0.08)]');
+        b.classList.add('text-[#52525b]', 'font-medium');
+      });
+      btn.classList.add('bg-white', 'text-[#111111]', 'font-semibold', 'shadow-[0_1px_2px_rgba(0,0,0,0.08)]');
+      btn.classList.remove('text-[#52525b]', 'font-medium');
+
+      currentRange = btn.getAttribute('data-range') || 'all';
+      renderChart();
+    });
+  });
+
+  renderChart();
+  const lastItem = rawData[rawData.length - 1];
+  if (lastItem) updateDetailPanel(lastItem);
+</script>

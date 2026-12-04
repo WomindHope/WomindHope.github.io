@@ -1,21 +1,20 @@
 ---
-// Footer.astro - 个人网站/数字花园底栏积木
+// Footer.astro - 极简工作台底栏
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="mt-16 border-t border-black bg-white py-8 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-[1720px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-neutral-600">
-    <div class="flex flex-col sm:flex-row items-center gap-3">
-      <span class="font-black text-black text-sm tracking-wider">KNOWLEDGE·GARDEN</span>
-      <span class="hidden sm:inline text-neutral-300">|</span>
-      <span>个人数字花园与第二大脑知识中枢</span>
+<footer class="mt-16 border-t border-[#e4e4e7] bg-white/60 py-7 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8a8a93]">
+    <div class="flex items-center gap-2.5">
+      <span class="font-semibold text-[#111111]">数字花园</span>
+      <span class="text-[#d4d4d8]">·</span>
+      <span>整合信息，理清思路的自留地</span>
     </div>
 
-    <div class="flex items-center gap-4 text-xs">
-      <span class="px-2.5 py-1 rounded-full border border-black text-black font-semibold text-[11px]">
-        种子 · 生长 · 常青
-      </span>
-      <span>© {currentYear} 专注架构原理与第一性推演</span>
+    <div class="flex items-center gap-3 text-xs">
+      <span class="text-[#52525b]">种子 · 生长 · 常青</span>
+      <span class="text-[#d4d4d8]">·</span>
+      <span class="font-mono">© {currentYear}</span>
     </div>
   </div>
 </footer>

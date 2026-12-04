@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数字花园 · 黑白简约 UI 重构方案对比预览</title>
+  <style>
+    /* ==========================================================================
+       1. 基础复位与三套主题设计变量
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+      /* 默认变量占位（由 data-theme 覆盖） */
+      --bg-page: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f5f5f5;
+      --bg-hover: #f3f3f3;
+      --ink-primary: #111111;
+      --ink-body: #262626;
+      --ink-secondary: #595959;
+      --ink-muted: #8c8c8c;
+      --border-soft: #e5e5e5;
+      --border-strong: #111111;
+      --accent-bg: #111111;
+      --accent-fg: #ffffff;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-pill: 999px;
+      --title-font: var(--font-sans);
+      --container-max: 1480px;
+    }
+
+    /* 方向 A：纸墨刊物风 */
+    body[data-theme="editorial"] {
+      --bg-page: #fcfcfa;
+      --bg-surface: #fcfcfa;
+      --bg-subtle: #f4f3ef;
+      --bg-hover: #f2f0ea;
+      --ink-primary: #141413;
+      --ink-body: #2b2926;
+      --ink-secondary: #5e5a54;
+      --ink-muted: #8f8a82;
+      --border-soft: #dfdcd5;
+      --border-strong: #141413;
+      --accent-bg: #141413;
+      --accent-fg: #fcfcfa;
+      --radius-sm: 2px;
+      --radius-md: 2px;
+      --radius-lg: 2px;
+      --radius-pill: 2px;
+      --title-font: var(--font-serif);
+      --container-max: 1380px;
+    }
+
+    /* 方向 B：极简工作台风 */
+    body[data-theme="workbench"] {
+      --bg-page: #f7f7f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f1f3;
+      --bg-hover: #fafafa;
+      --ink-primary: #111111;
+      --ink-body: #27272a;
+      --ink-secondary: #52525b;
+      --ink-muted: #8a8a93;
+      --border-soft: #e4e4e7;
+      --border-strong: #18181b;
+      --accent-bg: #111111;
+      --accent-fg: #ffffff;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --title-font: var(--font-sans);
+      --container-max: 1520px;
+    }
+
+    /* 方向 C：直角档案网格风 */
+    body[data-theme="archive"] {
+      --bg-page: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f4f4f4;
+      --bg-hover: #f5f5f5;
+      --ink-primary: #000000;
+      --ink-body: #1f1f1f;
+      --ink-secondary: #525252;
+      --ink-muted: #7a7a7a;
+      --border-soft: #111111;
+      --border-strong: #000000;
+      --accent-bg: #000000;
+      --accent-fg: #ffffff;
+      --radius-sm: 0px;
+      --radius-md: 0px;
+      --radius-lg: 0px;
+      --radius-pill: 0px;
+      --title-font: var(--font-sans);
+      --container-max: 1560px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    ::selection {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* ==========================================================================
+       2. 顶部方案对比控制台（独立于页面风格，固定黑色条方便随时切换）
+       ========================================================================== */
+    .preview-dock {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #111111;
+      color: #f5f5f5;
+      border-bottom: 1px solid #2b2b2b;
+      padding: 10px 20px;
+      font-family: var(--font-sans);
+    }
+
+    .preview-dock-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dock-label {
+      font-size: 12px;
+      color: #a3a3a3;
+      margin-right: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    .dock-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #333333;
+      color: #d4d4d4;
+      background: #1a1a1a;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-btn:hover {
+      border-color: #737373;
+      color: #ffffff;
+    }
+
+    .dock-btn.active {
+      background: #ffffff;
+      color: #111111;
+      border-color: #ffffff;
+    }
+
+    .dock-kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.65;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid currentColor;
+    }
+
+    .dock-desc {
+      font-size: 12px;
+      color: #b5b5b5;
+      max-width: 520px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================================================
+       3. 站点顶栏（三套风格差异化适配）
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: var(--dock-h, 49px);
+      z-index: 60;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--border-soft);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    body[data-theme="workbench"] .site-header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+    }
+
+    body[data-theme="editorial"] .site-header {
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    body[data-theme="archive"] .site-header {
+      border-bottom: 1px solid #000000;
+    }
+
+    .header-inner {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    body[data-theme="archive"] .header-inner {
+      padding: 0;
+      gap: 0;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    body[data-theme="archive"] .brand {
+      height: 100%;
+      padding: 0 20px;
+      border-right: 1px solid #000000;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border-radius: var(--radius-sm);
+    }
+
+    body[data-theme="editorial"] .brand-mark {
+      background: transparent;
+      color: var(--ink-primary);
+      border: 1px solid var(--ink-primary);
+      font-family: var(--font-serif);
+      font-size: 13px;
+    }
+
+    .brand-title {
+      font-family: var(--title-font);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-primary);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding-left: 10px;
+      border-left: 1px solid var(--border-soft);
+    }
+
+    /* 搜索栏 */
+    .search-box {
+      flex: 1;
+      max-width: 460px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    body[data-theme="archive"] .search-box {
+      max-width: none;
+      height: 100%;
+    }
+
+    .search-input {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--ink-primary);
+      padding: 8px 64px 8px 14px;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    body[data-theme="editorial"] .search-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-soft);
+      padding: 7px 56px 7px 2px;
+      border-radius: 0;
+    }
+    body[data-theme="editorial"] .search-input:focus {
+      border-bottom-color: var(--ink-primary);
+    }
+
+    body[data-theme="workbench"] .search-input {
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+    }
+    body[data-theme="workbench"] .search-input:focus {
+      background: #ffffff;
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    body[data-theme="archive"] .search-input {
+      height: 100%;
+      background: #ffffff;
+      border: none;
+      padding: 0 72px 0 20px;
+    }
+    body[data-theme="archive"] .search-input:focus {
+      background: #fafafa;
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding: 2px 6px;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      pointer-events: none;
+    }
+
+    body[data-theme="archive"] .search-kbd {
+      right: 16px;
+      border-color: #d4d4d4;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    body[data-theme="archive"] .header-actions {
+      height: 100%;
+      gap: 0;
+    }
+
+    .action-btn {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      color: var(--ink-secondary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover {
+      color: var(--ink-primary);
+      background: var(--bg-subtle);
+    }
+
+    .action-btn-primary {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+
+    .action-btn-primary:hover {
+      background: #2b2b2b;
+      color: #ffffff;
+    }
+
+    body[data-theme="editorial"] .action-btn {
+      padding: 4px 8px;
+      background: transparent;
+    }
+    body[data-theme="editorial"] .action-btn:hover {
+      background: transparent;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    body[data-theme="editorial"] .action-btn-primary {
+      background: transparent;
+      color: var(--ink-primary);
+      border: 1px solid var(--ink-primary);
+      padding: 4px 12px;
+    }
+    body[data-theme="editorial"] .action-btn-primary:hover {
+      background: var(--ink-primary);
+      color: var(--bg-page);
+      text-decoration: none;
+    }
+
+    body[data-theme="archive"] .action-btn {
+      height: 100%;
+      padding: 0 18px;
+      border-left: 1px solid #000000;
+      display: inline-flex;
+      align-items: center;
+      color: #000000;
+    }
+    body[data-theme="archive"] .action-btn:hover {
+      background: #f2f2f2;
+    }
+    body[data-theme="archive"] .action-btn-primary {
+      background: #000000;
+      color: #ffffff;
+    }
+    body[data-theme="archive"] .action-btn-primary:hover {
+      background: #262626;
+    }
+
+    /* ==========================================================================
+       4. 主容器通用排版
+       ========================================================================== */
+    .page-shell {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 24px 72px;
+    }
+
+    body[data-theme="archive"] .page-shell {
+      padding: 0 0 72px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       5. 主页：顶部心境横幅（更克制紧凑，去掉杂乱线条）
+       ========================================================================== */
+    .mindscape {
+      padding: 28px 0 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    body[data-theme="editorial"] .mindscape {
+      padding: 36px 0 26px;
+      border-bottom: 3px double var(--border-strong);
+    }
+
+    body[data-theme="workbench"] .mindscape {
+      padding: 24px 0 18px;
+    }
+
+    body[data-theme="archive"] .mindscape {
+      padding: 24px 24px;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+    }
+
+    .mindscape-quote {
+      font-family: var(--title-font);
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      color: var(--ink-primary);
+    }
+
+    .mindscape-sub {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mindscape-stats {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .stat-item strong {
+      font-size: 16px;
+      color: var(--ink-primary);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* ==========================================================================
+       6. 主页：筛选与分类控制栏
+       ========================================================================== */
+    .filter-bar {
+      margin: 0 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    body[data-theme="editorial"] .filter-bar {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    body[data-theme="workbench"] .filter-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    body[data-theme="archive"] .filter-bar {
+      margin: 0;
+      padding: 12px 24px;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      background: #fafafa;
+    }
+
+    .filter-row-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .filter-segment {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    body[data-theme="workbench"] .filter-segment.sort-group {
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-right: 4px;
+      font-weight: 500;
+    }
+
+    .chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .chip:hover {
+      color: var(--ink-primary);
+    }
+
+    /* Editorial chips: 纯文字下划线，无框 */
+    body[data-theme="editorial"] .chip {
+      padding: 3px 6px;
+      border-radius: 0;
+      border-bottom: 1.5px solid transparent;
+    }
+    body[data-theme="editorial"] .chip.active {
+      color: var(--ink-primary);
+      font-weight: 700;
+      border-bottom-color: var(--ink-primary);
+    }
+
+    /* Workbench chips: 轻量柔和灰底，激活转纯黑 */
+    body[data-theme="workbench"] .chip {
+      background: transparent;
+    }
+    body[data-theme="workbench"] .chip:hover {
+      background: var(--bg-subtle);
+    }
+    body[data-theme="workbench"] .chip.active {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+    body[data-theme="workbench"] .sort-group .chip {
+      border-radius: 7px;
+      padding: 4px 10px;
+    }
+    body[data-theme="workbench"] .sort-group .chip.active {
+      background: #ffffff;
+      color: #111111;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Archive chips: 锐利直角小标签 */
+    body[data-theme="archive"] .chip {
+      border: 1px solid #d4d4d4;
+      background: #ffffff;
+      color: #262626;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+    body[data-theme="archive"] .chip:hover {
+      border-color: #000000;
+      color: #000000;
+    }
+    body[data-theme="archive"] .chip.active {
+      background: #000000;
+      color: #ffffff;
+      border-color: #000000;
+      font-weight: 600;
+    }
+
+    .filter-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       7. 主页：首屏 2:3 焦点区（彻底去掉假视频封面框，把空间还给标题与观点）
+       ========================================================================== */
+    .hero-section {
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      gap: 20px;
+      margin-bottom: 36px;
+    }
+
+    body[data-theme="editorial"] .hero-section {
+      gap: 32px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border-strong);
+      margin-bottom: 32px;
+    }
+
+    body[data-theme="archive"] .hero-section {
+      gap: 0;
+      margin-bottom: 0;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+    }
+
+    /* 左侧主线大卡 */
+    .hero-featured {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 360px;
+      padding: 28px;
+      transition: all 0.18s ease;
+    }
+
+    body[data-theme="editorial"] .hero-featured {
+      padding: 8px 32px 8px 0;
+      border-right: 1px solid var(--border-soft);
+      background: transparent;
+    }
+
+    body[data-theme="workbench"] .hero-featured {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    body[data-theme="workbench"] .hero-featured:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    }
+
+    body[data-theme="archive"] .hero-featured {
+      background: #ffffff;
+      border-right: 1px solid #000000;
+      padding: 28px;
+    }
+    body[data-theme="archive"] .hero-featured:hover {
+      background: #fafafa;
+    }
+
+    .hero-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .badge-solid {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+    }
+
+    .badge-subtle {
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+    }
+
+    body[data-theme="editorial"] .badge-solid {
+      background: transparent;
+      color: var(--ink-primary);
+      border: 1px solid var(--ink-primary);
+      padding: 1px 7px;
+    }
+    body[data-theme="editorial"] .badge-subtle {
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 0;
+    }
+
+    body[data-theme="archive"] .badge-subtle {
+      background: transparent;
+      border: 1px solid #000000;
+      color: #000000;
+    }
+
+    .hero-body {
+      margin: 28px 0 24px;
+      cursor: pointer;
+    }
+
+    .hero-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-family: var(--title-font);
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+    }
+
+    .hero-body:hover .hero-title {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      text-decoration-thickness: 1.5px;
+    }
+
+    .hero-summary {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .hero-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    body[data-theme="workbench"] .hero-footer {
+      background: rgba(255, 255, 255, 0.92);
+      margin: 0 -28px -28px;
+      padding: 14px 28px;
+      border-bottom-left-radius: var(--radius-lg);
+      border-bottom-right-radius: var(--radius-lg);
+    }
+
+    .carousel-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .carousel-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .carousel-btn {
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+      transition: all 0.14s ease;
+    }
+
+    .carousel-btn:hover {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border-color: var(--accent-bg);
+    }
+
+    /* 右侧 6 篇精选矩阵 */
+    .hero-spotlights {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    body[data-theme="editorial"] .hero-spotlights {
+      gap: 24px 28px;
+    }
+
+    body[data-theme="archive"] .hero-spotlights {
+      gap: 0;
+    }
+
+    /* ==========================================================================
+       8. 通用知识卡片（核心重构：去空封面框，完整 2 行标题 + 3 行摘要）
+       ========================================================================== */
+    .note-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    /* 方向 A：刊物条目式（顶部细线 + 纯文字排版，无框） */
+    body[data-theme="editorial"] .note-card {
+      padding: 14px 0 16px;
+      border-top: 1px solid var(--border-soft);
+      background: transparent;
+    }
+    body[data-theme="editorial"] .note-card::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--ink-primary);
+      transition: width 0.22s ease;
+    }
+    body[data-theme="editorial"] .note-card:hover::before {
+      width: 100%;
+    }
+
+    /* 方向 B：极简工作台（柔和纸白底 + 纯白卡片 + 细灰边，悬停无抖动） */
+    body[data-theme="workbench"] .note-card {
+      padding: 16px 18px;
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+    }
+    body[data-theme="workbench"] .note-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    }
+
+    /* 方向 C：直角档案网格（无缝共享 1px 黑线） */
+    body[data-theme="archive"] .note-card {
+      padding: 18px 20px;
+      background: #ffffff;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+    }
+    body[data-theme="archive"] .note-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: #000000;
+      transition: height 0.12s ease;
+    }
+    body[data-theme="archive"] .note-card:hover {
+      background: #f6f6f6;
+    }
+    body[data-theme="archive"] .note-card:hover::after {
+      height: 3px;
+    }
+    body[data-theme="archive"] .hero-spotlights .note-card:nth-child(3n) {
+      border-right: none;
+    }
+    body[data-theme="archive"] .hero-spotlights .note-card:nth-child(n+4) {
+      border-bottom: none;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .card-index {
+      display: none;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-right: 6px;
+    }
+
+    body[data-theme="archive"] .card-index {
+      display: inline;
+    }
+
+    .stage-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .dot-icon {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-evergreen { background: #111111; }
+    .dot-budding { background: linear-gradient(90deg, #111111 50%, transparent 50%); border: 1px solid #111111; }
+    .dot-seedling { background: transparent; border: 1px solid #525252; }
+
+    .card-links-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .card-title {
+      font-family: var(--title-font);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--ink-primary);
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .note-card:hover .card-title {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 1px;
+    }
+
+    .card-summary {
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    body[data-theme="editorial"] .card-bottom {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    body[data-theme="archive"] .card-bottom {
+      border-top: 1px solid #e5e5e5;
+    }
+
+    .card-tag {
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .card-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* ==========================================================================
+       9. 主页：下方笔记流分区与网格
+       ========================================================================== */
+    .feed-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    body[data-theme="archive"] .feed-header {
+      margin-bottom: 0;
+      padding: 14px 24px;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      background: #fafafa;
+    }
+
+    .feed-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .feed-heading {
+      font-family: var(--title-font);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .feed-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    body[data-theme="editorial"] .cards-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 28px 32px;
+    }
+
+    body[data-theme="workbench"] .cards-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    body[data-theme="archive"] .cards-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      border-left: 1px solid #000000;
+    }
+
+    .new-note-card {
+      border-style: dashed !important;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 175px;
+      color: var(--ink-muted);
+    }
+
+    body[data-theme="editorial"] .new-note-card {
+      border-top: 1px dashed var(--border-strong) !important;
+    }
+
+    body[data-theme="archive"] .new-note-card {
+      border-style: solid !important;
+      background: #fafafa;
+    }
+
+    .new-plus {
+      font-size: 24px;
+      font-weight: 300;
+      line-height: 1;
+      margin-bottom: 8px;
+      color: var(--ink-primary);
+    }
+
+    /* ==========================================================================
+       10. 阅读页视图（控宽 740px + 标题去重 + 降噪行内双链 + 黑白流程图）
+       ========================================================================== */
+    .reader-layout {
+      padding-top: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 48px;
+      align-items: start;
+    }
+
+    body[data-theme="archive"] .reader-layout {
+      padding-top: 0;
+      gap: 0;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      grid-template-columns: minmax(0, 1fr) 320px;
+    }
+
+    .reader-main-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    body[data-theme="archive"] .reader-main-wrap {
+      padding: 32px 40px 56px;
+      border-right: 1px solid #000000;
+    }
+
+    .reader-column {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    /* 阅读页工具条 */
+    .reader-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-link {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .back-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .reader-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      color: var(--ink-secondary);
+      background: var(--bg-surface);
+      transition: all 0.14s ease;
+    }
+    .tool-btn:hover, .tool-btn.active {
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+    .tool-btn.active {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+    }
+
+    /* 正文纸面容器 */
+    .article-paper {
+      transition: all 0.2s ease;
+    }
+
+    body[data-theme="workbench"] .article-paper {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 40px 48px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .article-meta-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .article-h1 {
+      font-family: var(--title-font);
+      font-size: clamp(24px, 2.8vw, 34px);
+      font-weight: 700;
+      line-height: 1.32;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+      margin-bottom: 20px;
+    }
+
+    .article-lead {
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink-secondary);
+      border-left: 2.5px solid var(--ink-primary);
+      background: var(--bg-subtle);
+    }
+
+    body[data-theme="editorial"] .article-lead {
+      background: transparent;
+      padding: 4px 0 4px 18px;
+      font-family: var(--font-serif);
+      font-size: 15px;
+    }
+
+    .article-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    /* 正文排版 */
+    .prose-body {
+      font-size: 15.5px;
+      line-height: 1.9;
+      color: var(--ink-body);
+    }
+
+    .prose-body p {
+      margin-bottom: 1.25em;
+    }
+
+    .prose-body h2 {
+      font-family: var(--title-font);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin: 2em 0 0.8em;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+      scroll-margin-top: 120px;
+    }
+
+    .prose-body h3 {
+      font-family: var(--title-font);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin: 1.5em 0 0.6em;
+      scroll-margin-top: 120px;
+    }
+
+    .prose-body blockquote {
+      margin: 1.4em 0;
+      padding: 12px 18px;
+      border-left: 2px solid var(--ink-primary);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-family: var(--font-serif);
+      font-size: 16px;
+    }
+
+    body[data-theme="editorial"] .prose-body blockquote {
+      background: transparent;
+    }
+
+    /* 降噪后的行内双向链接（不再是突兀的黑框按钮） */
+    .wikilink {
+      color: var(--ink-primary);
+      font-weight: 500;
+      border-bottom: 1px solid #999999;
+      padding-bottom: 1px;
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .wikilink::after {
+      content: " ↗";
+      font-size: 0.78em;
+      color: var(--ink-muted);
+    }
+    .wikilink:hover {
+      border-bottom-color: #000000;
+      background: var(--bg-subtle);
+    }
+
+    body[data-theme="workbench"] .wikilink {
+      background: #f1f1f3;
+      border-bottom: none;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.94em;
+    }
+    body[data-theme="workbench"] .wikilink:hover {
+      background: #111111;
+      color: #ffffff;
+    }
+    body[data-theme="workbench"] .wikilink:hover::after {
+      color: #d4d4d4;
+    }
+
+    /* 黑白矢量流程图卡片（展示 Mermaid 渲染后的效果） */
+    .diagram-block {
+      margin: 24px 0;
+      padding: 20px;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    .diagram-caption {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .raw-source-box {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      padding: 20px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      color: var(--ink-body);
+    }
+
+    /* 右侧侧边栏（轻量化大纲与双链） */
+    .reader-aside {
+      position: sticky;
+      top: 124px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    body[data-theme="archive"] .reader-aside {
+      top: 108px;
+      gap: 0;
+    }
+
+    .aside-panel {
+      transition: all 0.2s ease;
+    }
+
+    body[data-theme="editorial"] .aside-panel {
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    body[data-theme="workbench"] .aside-panel {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+    }
+
+    body[data-theme="archive"] .aside-panel {
+      padding: 20px 22px;
+      border-bottom: 1px solid #000000;
+    }
+
+    .aside-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      letter-spacing: 0.03em;
+    }
+
+    .toc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-left: 1px solid var(--border-soft);
+    }
+
+    .toc-item {
+      display: block;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      padding: 5px 10px 5px 12px;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      transition: all 0.14s ease;
+    }
+
+    .toc-item.sub {
+      padding-left: 22px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .toc-item:hover, .toc-item.active {
+      color: var(--ink-primary);
+      border-left-color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .link-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .link-item {
+      display: block;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      transition: background-color 0.14s ease;
+    }
+
+    body[data-theme="editorial"] .link-item {
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border-soft);
+    }
+
+    body[data-theme="workbench"] .link-item {
+      background: var(--bg-subtle);
+    }
+    body[data-theme="workbench"] .link-item:hover {
+      background: #e9e9ec;
+    }
+
+    body[data-theme="archive"] .link-item {
+      border: 1px solid #d4d4d4;
+    }
+    body[data-theme="archive"] .link-item:hover {
+      border-color: #000000;
+      background: #f5f5f5;
+    }
+
+    .link-item-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 3px;
+      line-height: 1.4;
+    }
+
+    .link-item-desc {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 底栏 */
+    .site-footer {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 24px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    body[data-theme="archive"] .site-footer {
+      border-top: 1px solid #000000;
+    }
+
+    /* ==========================================================================
+       11. 响应式适配
+       ========================================================================== */
+    @media (max-width: 1200px) {
+      .hero-section {
+        grid-template-columns: 1fr;
+      }
+      body[data-theme="editorial"] .hero-featured {
+        border-right: none;
+        border-bottom: 1px solid var(--border-soft);
+        padding: 0 0 24px;
+      }
+      body[data-theme="archive"] .hero-featured {
+        border-right: none;
+        border-bottom: 1px solid #000000;
+      }
+      body[data-theme="workbench"] .cards-grid,
+      .cards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .reader-layout {
+        grid-template-columns: 1fr !important;
+        gap: 28px;
+      }
+      body[data-theme="archive"] .reader-main-wrap {
+        border-right: none;
+        border-bottom: 1px solid #000000;
+        padding: 24px 20px;
+      }
+      .reader-aside {
+        position: static;
+      }
+      .hero-spotlights {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      body[data-theme="workbench"] .cards-grid,
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      .dock-desc {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hero-spotlights,
+      .cards-grid {
+        grid-template-columns: 1fr !important;
+      }
+      body[data-theme="workbench"] .article-paper {
+        padding: 24px 20px;
+      }
+      .brand-sub {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body data-theme="editorial">
+
+  <!-- 顶部三合一方案对比控制条 -->
+  <div class="preview-dock">
+    <div class="preview-dock-inner">
+      <div class="dock-group">
+        <span class="dock-label">风格切换</span>
+        <button class="dock-btn active" data-switch-theme="editorial">
+          <span>方向 A · 纸墨刊物</span>
+          <span class="dock-kbd">1</span>
+        </button>
+        <button class="dock-btn" data-switch-theme="workbench">
+          <span>方向 B · 极简工作台</span>
+          <span class="dock-kbd">2</span>
+        </button>
+        <button class="dock-btn" data-switch-theme="archive">
+          <span>方向 C · 直角档案网格</span>
+          <span class="dock-kbd">3</span>
+        </button>
+      </div>
+
+      <div class="dock-desc" id="dockDesc">
+        去框化、以细分割线与留白分区，衬线标题配无衬线正文，重心完全落在文字与长文推演。
+      </div>
+
+      <div class="dock-group">
+        <span class="dock-label">页面视图</span>
+        <button class="dock-btn active" data-switch-view="home">主页</button>
+        <button class="dock-btn" data-switch-view="reader">文章阅读页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 站点顶栏 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand" id="brandHomeBtn">
+        <span class="brand-mark">园</span>
+        <span class="brand-title">数字花园</span>
+        <span class="brand-sub">个人知识中枢</span>
+      </div>
+
+      <div class="search-box">
+        <input
+          id="previewSearch"
+          class="search-input"
+          type="text"
+          placeholder="搜索标题、摘要或标签..."
+          autocomplete="off"
+        />
+        <span class="search-kbd">Ctrl K</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="action-btn" id="btnViewStats" title="保留原有对话趋势统计入口">对话趋势</button>
+        <button class="action-btn" id="btnRandomWalk">随机漫步</button>
+        <button class="action-btn action-btn-primary" id="btnQuickNew">记一条</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 视图一：主页预览 ==================== -->
+  <main class="page-shell" id="homeView">
+    <!-- 凝练后的心境横幅 -->
+    <section class="mindscape">
+      <div>
+        <h1 class="mindscape-quote">“整合信息，希望发现新的突破”</h1>
+        <div class="mindscape-sub">
+          <span>念头通达。</span>
+          <span>·</span>
+          <span>与 AI 一起修剪与修建知识</span>
+        </div>
+      </div>
+      <div class="mindscape-stats">
+        <span class="stat-item"><strong>22</strong>篇笔记</span>
+        <span class="stat-item"><strong>14</strong>常青</span>
+        <span class="stat-item"><strong>38</strong>条双链</span>
+      </div>
+    </section>
+
+    <!-- 筛选与分类控制栏 -->
+    <section class="filter-bar">
+      <div class="filter-row-group">
+        <div class="filter-segment sort-group" id="sortGroup">
+          <button class="chip active" data-sort="all">全部</button>
+          <button class="chip" data-sort="hot">高链优先</button>
+          <button class="chip" data-sort="recent">最近更新</button>
+        </div>
+
+        <div class="filter-segment" id="catGroup">
+          <span class="filter-label">领域</span>
+          <button class="chip active" data-cat="">全部</button>
+          <button class="chip" data-cat="cognition">认知与心智</button>
+          <button class="chip" data-cat="philosophy">科学与哲学</button>
+          <button class="chip" data-cat="ai">AI 与智能体</button>
+          <button class="chip" data-cat="dev">全栈与架构</button>
+          <button class="chip" data-cat="reading">读书沉思</button>
+        </div>
+
+        <div class="filter-segment" id="stageGroup">
+          <span class="filter-label">阶段</span>
+          <button class="chip active" data-stage="">不限</button>
+          <button class="chip" data-stage="seedling">种子</button>
+          <button class="chip" data-stage="budding">生长</button>
+          <button class="chip" data-stage="evergreen">常青</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 首屏 2:3 焦点区 -->
+    <section class="hero-section">
+      <!-- 左侧主线聚焦卡片 -->
+      <article class="hero-featured">
+        <div class="hero-top-meta">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge badge-solid">主线课题</span>
+            <span class="badge badge-subtle" id="heroStage">常青</span>
+          </div>
+          <span class="card-links-badge" id="heroLinks">7 条反向引用</span>
+        </div>
+
+        <div class="hero-body" id="heroBodyClick">
+          <div class="hero-kicker" id="heroCategory">全栈与架构</div>
+          <h2 class="hero-title" id="heroTitle">与AI一起修剪与修建知识。</h2>
+          <p class="hero-summary" id="heroSummary">
+            以 Astro 5、Markdown 与本地双向链接为底座，把零散的推演、读书感悟与思维模型连接成网，帮助自己持续整合信息、发散思考。
+          </p>
+        </div>
+
+        <div class="hero-footer">
+          <span class="card-date" id="heroMeta">更新于 2026-09-30 · 约 15 分钟</span>
+          <div class="carousel-controls">
+            <span class="carousel-index" id="heroCounter">01 / 04</span>
+            <button class="carousel-btn" id="heroPrev" title="上一篇">‹</button>
+            <button class="carousel-btn" id="heroNext" title="下一篇">›</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 右侧 6 篇精选 -->
+      <div class="hero-spotlights" id="spotlightGrid"></div>
+    </section>
+
+    <!-- 全部笔记流 -->
+    <section>
+      <div class="feed-header">
+        <div class="feed-title-group">
+          <h3 class="feed-heading">全部笔记与思考</h3>
+          <span class="feed-count" id="feedCount">共 12 篇</span>
+        </div>
+        <button class="tool-btn" id="shuffleBtn">换一换</button>
+      </div>
+      <div class="cards-grid" id="feedGrid"></div>
+    </section>
+  </main>
+
+  <!-- ==================== 视图二：文章阅读页预览 ==================== -->
+  <main class="page-shell hidden" id="readerView">
+    <div class="reader-layout">
+      <!-- 左侧主阅读栏（居中收敛在 760px 舒适行宽内） -->
+      <div class="reader-main-wrap">
+        <div class="reader-column">
+          <div class="reader-toolbar">
+            <div class="breadcrumb">
+              <button class="back-link" id="backToHomeBtn">← 返回主页</button>
+              <span>/</span>
+              <span>认知与心智</span>
+            </div>
+            <div class="reader-actions">
+              <button class="tool-btn" id="toggleSourceBtn">源码视图</button>
+              <button class="tool-btn">编辑本文</button>
+            </div>
+          </div>
+
+          <article class="article-paper">
+            <div class="article-meta-top">
+              <span class="badge badge-solid">常青</span>
+              <span>认知与心智</span>
+              <span>·</span>
+              <span class="card-links-badge">6 条反向引用</span>
+            </div>
+
+            <!-- 标题只出现一次，不再与正文首行重复 -->
+            <h1 class="article-h1">
+              从“生产要素”到“全员理性博弈”：人的主体性觉醒与现代转型
+            </h1>
+
+            <div class="article-lead">
+              从微观海岛与宏观经济史推演至当下的社会现实：当廉价劳动力被视为生产要素变量 L，制度呈现极少数棋手支配棋盘的残酷格局；而教育普及使全员成为理性博弈人，非暴力不合作的纳什均衡倒逼社会重构现代契约。
+            </div>
+
+            <div class="article-meta-bar">
+              <span class="card-date">更新于 2026-10-06 · 预计阅读 9 分钟</span>
+              <div class="tag-list">
+                <span class="tag-pill">#人的主体性</span>
+                <span class="tag-pill">#博弈论</span>
+                <span class="tag-pill">#纳什均衡</span>
+                <span class="tag-pill">#现代转型</span>
+              </div>
+            </div>
+
+            <!-- 排版正文区 -->
+            <div class="prose-body" id="renderedArticle">
+              <p>
+                在 <span class="wikilink">海岛思想实验：资本、迂回生产与阶级分化的微观涌现</span> 中，推演了阶级分化是如何通过破产家庭出卖劳动力而锁定的；在 <span class="wikilink">机器为什么迟到：要素比价、艾伦假说与“廉价内卷陷阱”</span> 中，厘清了廉价顺从的人力如何化作历史的麻醉剂，将整个文明拖入停滞的内卷泥潭。
+              </p>
+
+              <p>
+                然而，这两场推演最终都不可避免地撞向同一个充满道德刺痛与时代张力的核心词汇——<strong>“廉价劳动力”</strong>。在冰冷的宏观图表和财务报表里，千千万万有血有肉、有痛感、有家庭尊严的活人，被轻描淡写地折叠为一个与煤炭、钢铁、电力并列的生产要素符号：变量 L。
+              </p>
+
+              <blockquote>
+                人是目的，而不仅仅是手段。
+              </blockquote>
+
+              <h2 id="sec-1">一、历史断面：为什么过去“只有一小撮人是棋手”？</h2>
+              <p>
+                在改革开放以来的前几十年里，整个社会在客观上呈现出极其鲜明的结构不对称。少数掌控资本与顶层信息的人拥有全局视角，而数以亿计的普通劳动者在硬性生存约束下，几乎没有议价与退出的余地。
+              </p>
+
+              <!-- 黑白矢量流程图示意（替代原先未渲染的裸 Mermaid 代码块） -->
+              <div class="diagram-block">
+                <div class="diagram-caption">
+                  <span>推演结构图 · 过去二元时期的非对称结构</span>
+                  <span>矢量渲染</span>
+                </div>
+                <svg viewBox="0 0 680 150" width="100%" style="display:block;max-height:165px;">
+                  <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111" />
+                    </marker>
+                  </defs>
+                  <!-- 节点 1 -->
+                  <rect x="10" y="42" width="180" height="62" rx="4" fill="#ffffff" stroke="#111111" stroke-width="1.4" />
+                  <text x="100" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111111">极少数棋手</text>
+                  <text x="100" y="88" text-anchor="middle" font-size="11" fill="#595959">掌控资本、信息与规则</text>
+
+                  <!-- 箭头 1 -->
+                  <line x1="190" y1="73" x2="242" y2="73" stroke="#111111" stroke-width="1.2" marker-end="url(#arrow)" />
+                  <text x="216" y="64" text-anchor="middle" font-size="10" fill="#595959">单向调用</text>
+
+                  <!-- 节点 2 -->
+                  <rect x="248" y="42" width="180" height="62" rx="4" fill="#f5f5f5" stroke="#111111" stroke-width="1.4" />
+                  <text x="338" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111111">沉默的劳动者</text>
+                  <text x="338" y="88" text-anchor="middle" font-size="11" fill="#595959">被折算为生产要素 L</text>
+
+                  <!-- 箭头 2 -->
+                  <line x1="428" y1="73" x2="480" y2="73" stroke="#111111" stroke-width="1.2" marker-end="url(#arrow)" />
+                  <text x="454" y="64" text-anchor="middle" font-size="10" fill="#595959">策略压缩</text>
+
+                  <!-- 节点 3 -->
+                  <rect x="486" y="42" width="184" height="62" rx="4" fill="#111111" stroke="#111111" stroke-width="1.4" />
+                  <text x="578" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">低保留工资锁定</text>
+                  <text x="578" y="88" text-anchor="middle" font-size="11" fill="#d4d4d4">超时劳动成为局部最优解</text>
+                </svg>
+              </div>
+
+              <h3 id="sec-1-1">1. 策略空间的极限压缩</h3>
+              <p>
+                上一代劳动者并不是天生不想做“理性博弈人”，而是生存重力彻底压缩了筹码。面对匮乏的保障资源与家庭硬约束，他们的保留工资逼近生存下限，接受高强度雇佣是当时唯一能活下去的局部最优解。
+              </p>
+
+              <h2 id="sec-2">二、智识平权：棋子觉醒为“理性棋手”</h2>
+              <p>
+                任何建立在信息壁垒与生存逼迫之上的单向支配，都存在时间半衰期。义务教育普惠、高等教育普及与信息平权，从地基处改变了博弈结构——当普通人开始清晰计算投入产出与长期尊严账本，原有的非对称均衡便难以为继，社会势必走向基于平等契约的新平衡。
+              </p>
+            </div>
+
+            <!-- 源码视图示意 -->
+            <pre class="raw-source-box hidden" id="rawArticle">在 [[海岛思想实验：资本、迂回生产与阶级分化的微观涌现]] 中，推演了阶级分化是如何通过破产家庭出卖劳动力而锁定的；在 [[机器为什么迟到：要素比价、艾伦假说与“廉价内卷陷阱”]] 中，厘清了廉价顺从的人力如何化作历史的麻醉剂。
+
+> **人是目的，而不仅仅是手段。**
+
+## 一、历史断面：为什么过去“只有一小撮人是棋手”？
+在改革开放以来的前几十年里，整个社会在客观上呈现出极其鲜明的结构不对称……</pre>
+          </article>
+        </div>
+      </div>
+
+      <!-- 右侧轻量化侧边栏（无厚重粗黑框） -->
+      <aside class="reader-aside">
+        <div class="aside-panel">
+          <div class="aside-title">
+            <span>正文大纲</span>
+            <span class="card-links-badge">3 节</span>
+          </div>
+          <nav class="toc-list">
+            <a href="#sec-1" class="toc-item active">一、历史断面：为什么过去“只有一小撮人是棋手”？</a>
+            <a href="#sec-1-1" class="toc-item sub">1. 策略空间的极限压缩</a>
+            <a href="#sec-2" class="toc-item">二、智识平权：棋子觉醒为“理性棋手”</a>
+          </nav>
+        </div>
+
+        <div class="aside-panel">
+          <div class="aside-title">
+            <span>本文引用</span>
+            <span class="card-links-badge">2</span>
+          </div>
+          <div class="link-list">
+            <a class="link-item" href="javascript:void(0)">
+              <div class="link-item-title">海岛思想实验：资本、迂回生产与阶级分化的微观涌现</div>
+              <div class="link-item-desc">通过 10 户海岛家庭拆解资本对劳动的支配权演化</div>
+            </a>
+            <a class="link-item" href="javascript:void(0)">
+              <div class="link-item-title">机器为什么迟到：要素比价、艾伦假说与“廉价内卷陷阱”</div>
+              <div class="link-item-desc">高工资是倒逼机器替代人力的助产士</div>
+            </a>
+          </div>
+        </div>
+
+        <div class="aside-panel">
+          <div class="aside-title">
+            <span>反向引用</span>
+            <span class="card-links-badge">2</span>
+          </div>
+          <div class="link-list">
+            <a class="link-item" href="javascript:void(0)">
+              <div class="link-item-title">面包机的寓言</div>
+              <div class="link-item-desc">拆解技术丰裕时代下“人为稀缺”的分配悖论</div>
+            </a>
+            <a class="link-item" href="javascript:void(0)">
+              <div class="link-item-title">从“爱孩造势”到“剪枝的火种”</div>
+              <div class="link-item-desc">看清主要矛盾与不被算力稀释的决断</div>
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>数字花园 · 纯粹自用的思考自留地</span>
+    <span class="card-date">种子 · 生长 · 常青</span>
+  </footer>
+
+  <script>
+    /* 真实笔记样本数据（摘自当前知识库） */
+    const NOTES = [
+      {
+        id: 'building-ai-native-garden',
+        title: '与AI一起修剪与修建知识。',
+        stage: 'evergreen',
+        category: 'dev',
+        catName: '全栈与架构',
+        tag: '#系统架构',
+        summary: '以 Astro 5、MDX 与端侧语义搜索为底座，让笔记实现双向链接，帮助发散思考。',
+        updated: '2026-09-30',
+        readTime: '15 分钟',
+        links: 7,
+        featured: true
+      },
+      {
+        id: 'from-factors-to-rational-game-subjectivity',
+        title: '从“生产要素”到“全员理性博弈”：人的主体性觉醒与现代转型',
+        stage: 'evergreen',
+        category: 'cognition',
+        catName: '认知与心智',
+        tag: '#博弈论',
+        summary: '从微观海岛与宏观经济史推演至当下的社会现实：当廉价劳动力被视为生产要素变量 L，教育普及如何使全员成为理性博弈人。',
+        updated: '2026-10-06',
+        readTime: '9 分钟',
+        links: 6,
+        spotlight: true
+      },
+      {
+        id: 'island-economy-capital-emergence',
+        title: '海岛思想实验：资本、迂回生产与阶级分化的微观涌现',
+        stage: 'evergreen',
+        category: 'philosophy',
+        catName: '科学与哲学',
+        tag: '#思想实验',
+        summary: '通过 10 户海岛家庭从零演化出工具、私有产权与阶级分层的微观实验，拆解资本的本质是对他人劳动的支配权。',
+        updated: '2026-10-06',
+        readTime: '10 分钟',
+        links: 5,
+        spotlight: true
+      },
+      {
+        id: 'why-machines-arrive-late-allen-hypothesis',
+        title: '机器为什么迟到：要素比价、艾伦假说与“廉价内卷陷阱”',
+        stage: 'evergreen',
+        category: 'philosophy',
+        catName: '科学与哲学',
+        tag: '#要素比价',
+        summary: '高工资不是工业化的负担，而是倒逼机器替代人力的助产士；廉价顺从的人力则是锁死技术演进的内卷毒药。',
+        updated: '2026-10-06',
+        readTime: '11 分钟',
+        links: 5,
+        spotlight: true
+      },
+      {
+        id: 'deservingness-inflation-and-mirror-self',
+        title: '从“配得感通胀”到“一个镜子一样的人”：社会博弈与向内求索',
+        stage: 'evergreen',
+        category: 'cognition',
+        catName: '认知与心智',
+        tag: '#向内求索',
+        summary: '从拆解配得感通胀的囚徒困境出发，顺着内心的审美排斥向内求索，看清自己遇强则强、遇弱则弱的镜子底色。',
+        updated: '2026-10-12',
+        readTime: '10 分钟',
+        links: 4,
+        spotlight: true
+      },
+      {
+        id: 'stock-game-and-incremental-growth',
+        title: '存量博弈与技术增量',
+        stage: 'budding',
+        category: 'philosophy',
+        catName: '科学与哲学',
+        tag: '#存量与增量',
+        summary: '从宏观制度的存量分配、技术巨头的物理增量，推演到个体的生存策略：借道存量过渡，暗中积累增量能力。',
+        updated: '2026-09-30',
+        readTime: '9 分钟',
+        links: 4,
+        spotlight: true
+      },
+      {
+        id: 'the-fable-of-the-bread-machine',
+        title: '面包机的寓言',
+        stage: 'evergreen',
+        category: 'philosophy',
+        catName: '科学与哲学',
+        tag: '#分配异化',
+        summary: '以极简的双人造机模型，拆解技术丰裕时代的分配悖论：自然稀缺被攻克后，为何反而演化出“人为生存稀缺”。',
+        updated: '2026-10-31',
+        readTime: '7 分钟',
+        links: 3,
+        spotlight: true
+      },
+      {
+        id: 'capital-birth-rate-and-cognitive-pruning',
+        title: '从“爱孩造势”到“剪枝的火种”：生育账本、主要矛盾与不被AI稀释的愤慨',
+        stage: 'evergreen',
+        category: 'cognition',
+        catName: '认知与心智',
+        tag: '#主要矛盾',
+        summary: '在共鸣放大与机械中立之间完成正反合推演：穿透结构性过滤看清主要矛盾，保持人类有限而锋利的剪枝决断。',
+        updated: '2026-10-31',
+        readTime: '12 分钟',
+        links: 3
+      },
+      {
+        id: 'sensory-gating-dopamine-and-low-energy-freedom',
+        title: '从“感觉门控失效”到“低能量的自由”：多巴胺斜率与清醒',
+        stage: 'evergreen',
+        category: 'cognition',
+        catName: '认知与心智',
+        tag: '#元认知',
+        summary: '从微观生理切片出发推演多巴胺斜率与心流损耗，最终拆开智识化止痛药，认清维持高能量是为了换取低能量的自由。',
+        updated: '2026-10-23',
+        readTime: '15 分钟',
+        links: 3
+      },
+      {
+        id: 'ai-silence-and-subtlety',
+        title: '落子无言：AI 尚未习得的含蓄与留白',
+        stage: 'seedling',
+        category: 'ai',
+        catName: 'AI 与智能体',
+        tag: '#人机认知',
+        summary: '把潜台词用大白话剥开摊平，反而稀释了事实本身的重力。留白不是缺席，而是对智能与分寸的最高尊重。',
+        updated: '2026-10-17',
+        readTime: '5 分钟',
+        links: 2
+      },
+      {
+        id: 'ai-agentic-loop',
+        title: 'Agentic 架构的 4 种反射循环模式与评估',
+        stage: 'evergreen',
+        category: 'ai',
+        catName: 'AI 与智能体',
+        tag: '#智能体工程',
+        summary: '从单步执行到 ReAct、Reflexion 及多智能体投票共识机制的优缺点比对与工程边界。',
+        updated: '2026-09-30',
+        readTime: '12 分钟',
+        links: 2
+      },
+      {
+        id: 'geb-recursion-meta',
+        title: '《集异璧》核心脉络拆解与自指递归',
+        stage: 'evergreen',
+        category: 'reading',
+        catName: '读书沉思',
+        tag: '#自指系统',
+        summary: '哥德尔不完备定理、埃舍尔画作与巴赫赋格乐章之间的奇妙互映网络与形式系统边界。',
+        updated: '2026-09-16',
+        readTime: '18 分钟',
+        links: 4
+      },
+      {
+        id: 'cognitive-load-theory',
+        title: '认知负荷理论与第二大脑的信息分层',
+        stage: 'budding',
+        category: 'cognition',
+        catName: '认知与心智',
+        tag: '#注意力',
+        summary: '区分内在负荷、相关负荷与外在负荷，通过外部化存储为工作记忆腾出创造力带宽。',
+        updated: '2026-09-30',
+        readTime: '9 分钟',
+        links: 2
+      },
+      {
+        id: 'local-vector-search',
+        title: '端侧向量索引与知识库在个人网站的落地',
+        stage: 'evergreen',
+        category: 'dev',
+        catName: '全栈与架构',
+        tag: '#向量搜索',
+        summary: '无需昂贵的后端服务器，纯在浏览器端计算语义相似度，实现轻量离线检索。',
+        updated: '2026-09-26',
+        readTime: '10 分钟',
+        links: 2
+      },
+      {
+        id: 'deep-work-flow-state',
+        title: '深度工作：无干扰心流环境的物理构建',
+        stage: 'seedling',
+        category: 'philosophy',
+        catName: '科学与哲学',
+        tag: '#深度工作',
+        summary: '网络时代的稀缺资产是长时段的高强度深度思考。物理隔绝浅层纷扰，构筑个人思考庇护所。',
+        updated: '2026-09-27',
+        readTime: '7 分钟',
+        links: 1
+      },
+      {
+        id: 'zettelkasten-atomic-notes',
+        title: '卡片盒笔记法的原子化与暗线链接',
+        stage: 'evergreen',
+        category: 'cognition',
+        catName: '认知与心智',
+        tag: '#方法论',
+        summary: '不按文件夹死板归类，按思想的共振与脉络自然生长，让想法之间自主交谈。',
+        updated: '2026-09-27',
+        readTime: '11 分钟',
+        links: 3
+      }
+    ];
+
+    const STAGE_LABEL = {
+      seedling: '种子',
+      budding: '生长',
+      evergreen: '常青'
+    };
+
+    const THEME_DESC = {
+      editorial: '去框化、以细分割线与留白分区，衬线标题配无衬线正文，重心完全落在文字与长文推演。',
+      workbench: '保留高密度卡片骨架，用纸白底色与浅灰细边代替刺眼粗黑框，悬停克制无抖动。',
+      archive: '零圆角、共享 1px 细黑网格线，强化等宽编号与状态标记，呈现硬朗严密的档案墙秩序。'
+    };
+
+    /* 状态 */
+    let activeTheme = 'editorial';
+    let activeView = 'home';
+    let activeSort = 'all';
+    let activeCat = '';
+    let activeStage = '';
+    let searchQuery = '';
+    let heroIdx = 0;
+
+    const heroPool = [NOTES[0], NOTES[1], NOTES[7], NOTES[8]];
+    let feedPool = NOTES.filter(n => !n.featured);
+
+    /* 渲染卡片 HTML */
+    function createCardHTML(item, idx) {
+      const num = String(idx + 1).padStart(2, '0');
+      return `
+        <article class="note-card" data-open-reader="${item.id}">
+          <div>
+            <div class="card-top">
+              <div>
+                <span class="card-index">${num}</span>
+                <span class="stage-dot">
+                  <span class="dot-icon dot-${item.stage}"></span>
+                  ${STAGE_LABEL[item.stage]}
+                </span>
+              </div>
+              <span class="card-links-badge">${item.links} 链</span>
+            </div>
+            <h4 class="card-title">${item.title}</h4>
+            <p class="card-summary">${item.summary}</p>
+          </div>
+          <div class="card-bottom">
+            <span class="card-tag">${item.tag}</span>
+            <span class="card-date">${item.updated}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSpotlights() {
+      const container = document.getElementById('spotlightGrid');
+      const items = NOTES.filter(n => n.spotlight).slice(0, 6);
+      container.innerHTML = items.map((item, i) => createCardHTML(item, i)).join('');
+      bindCardClicks(container);
+    }
+
+    function renderHero() {
+      const item = heroPool[heroIdx];
+      document.getElementById('heroStage').textContent = STAGE_LABEL[item.stage];
+      document.getElementById('heroLinks').textContent = `${item.links} 条反向引用`;
+      document.getElementById('heroCategory').textContent = item.catName;
+      document.getElementById('heroTitle').textContent = item.title;
+      document.getElementById('heroSummary').textContent = item.summary;
+      document.getElementById('heroMeta').textContent = `更新于 ${item.updated} · 预计阅读 ${item.readTime}`;
+      document.getElementById('heroCounter').textContent = `${String(heroIdx + 1).padStart(2, '0')} / 0${heroPool.length}`;
+    }
+
+    function renderFeed(customList) {
+      let list = customList || [...feedPool];
+      if (!customList) {
+        if (activeCat) list = list.filter(n => n.category === activeCat);
+        if (activeStage) list = list.filter(n => n.stage === activeStage);
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          list = list.filter(n =>
+            n.title.toLowerCase().includes(q) ||
+            n.summary.toLowerCase().includes(q) ||
+            n.tag.toLowerCase().includes(q)
+          );
+        }
+        if (activeSort === 'hot') {
+          list.sort((a, b) => b.links - a.links);
+        } else if (activeSort === 'recent') {
+          list.sort((a, b) => b.updated.localeCompare(a.updated));
+        }
+      }
+
+      const grid = document.getElementById('feedGrid');
+      document.getElementById('feedCount').textContent = `共 ${list.length} 篇`;
+
+      const newCard = `
+        <article class="note-card new-note-card" id="newNoteCard">
+          <div>
+            <div class="new-plus">+</div>
+            <div style="font-size:13px;font-weight:600;color:var(--ink-primary);margin-bottom:4px;">新建思考笔记</div>
+            <div style="font-size:11.5px;">落盘到本地知识库</div>
+          </div>
+        </article>
+      `;
+
+      grid.innerHTML = list.map((item, i) => createCardHTML(item, i)).join('') + newCard;
+      bindCardClicks(grid);
+    }
+
+    function bindCardClicks(root) {
+      root.querySelectorAll('[data-open-reader]').forEach(el => {
+        el.addEventListener('click', () => setView('reader'));
+      });
+    }
+
+    /* 切换风格 */
+    function setTheme(theme) {
+      activeTheme = theme;
+      document.body.setAttribute('data-theme', theme);
+      document.getElementById('dockDesc').textContent = THEME_DESC[theme];
+      document.querySelectorAll('[data-switch-theme]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-switch-theme') === theme);
+      });
+    }
+
+    /* 切换主页/阅读页 */
+    function setView(view) {
+      activeView = view;
+      document.getElementById('homeView').classList.toggle('hidden', view !== 'home');
+      document.getElementById('readerView').classList.toggle('hidden', view !== 'reader');
+      document.querySelectorAll('[data-switch-view]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-switch-view') === view);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* 事件绑定 */
+    document.querySelectorAll('[data-switch-theme]').forEach(btn => {
+      btn.addEventListener('click', () => setTheme(btn.getAttribute('data-switch-theme')));
+    });
+
+    document.querySelectorAll('[data-switch-view]').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.getAttribute('data-switch-view')));
+    });
+
+    document.getElementById('brandHomeBtn').addEventListener('click', () => setView('home'));
+    document.getElementById('backToHomeBtn').addEventListener('click', () => setView('home'));
+    document.getElementById('heroBodyClick').addEventListener('click', () => setView('reader'));
+    document.getElementById('btnRandomWalk').addEventListener('click', () => setView('reader'));
+
+    document.getElementById('heroPrev').addEventListener('click', () => {
+      heroIdx = (heroIdx - 1 + heroPool.length) % heroPool.length;
+      renderHero();
+    });
+    document.getElementById('heroNext').addEventListener('click', () => {
+      heroIdx = (heroIdx + 1) % heroPool.length;
+      renderHero();
+    });
+
+    document.querySelectorAll('#sortGroup .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeSort = btn.getAttribute('data-sort');
+        document.querySelectorAll('#sortGroup .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderFeed();
+      });
+    });
+
+    document.querySelectorAll('#catGroup .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.getAttribute('data-cat');
+        document.querySelectorAll('#catGroup .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderFeed();
+      });
+    });
+
+    document.querySelectorAll('#stageGroup .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeStage = btn.getAttribute('data-stage');
+        document.querySelectorAll('#stageGroup .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderFeed();
+      });
+    });
+
+    document.getElementById('previewSearch').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      if (activeView !== 'home') setView('home');
+      renderFeed();
+    });
+
+    document.getElementById('shuffleBtn').addEventListener('click', () => {
+      const shuffled = [...feedPool].sort(() => Math.random() - 0.5);
+      renderFeed(shuffled);
+    });
+
+    /* 阅读页源码切换 */
+    let rawMode = false;
+    document.getElementById('toggleSourceBtn').addEventListener('click', (e) => {
+      rawMode = !rawMode;
+      e.target.classList.toggle('active', rawMode);
+      e.target.textContent = rawMode ? '排版视图' : '源码视图';
+      document.getElementById('renderedArticle').classList.toggle('hidden', rawMode);
+      document.getElementById('rawArticle').classList.toggle('hidden', !rawMode);
+    });
+
+    /* 快捷键 1/2/3 快速对比三套风格 */
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('previewSearch').focus();
+        return;
+      }
+      if (e.key === '1') setTheme('editorial');
+      if (e.key === '2') setTheme('workbench');
+      if (e.key === '3') setTheme('archive');
+    });
+
+    /* 动态同步控制条高度，防止窄屏换行时遮挡顶栏 */
+    function syncDockHeight() {
+      const dock = document.querySelector('.preview-dock');
+      if (dock) {
+        document.documentElement.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
+      }
+    }
+    window.addEventListener('resize', syncDockHeight);
+
+    /* 初始化 */
+    syncDockHeight();
+    renderHero();
+    renderSpotlights();
+    renderFeed();
+  </script>
+</body>
+</html>

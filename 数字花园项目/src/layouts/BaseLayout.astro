@@ -1,5 +1,5 @@
 ---
-// BaseLayout.astro - 纯黑白极简页面通用骨架 (零弹窗，单击直接直达阅读器)
+// BaseLayout.astro - 极简工作台通用页面骨架（统一中文状态、键盘可导航检索、页内轻量提示）
 import { getCollection } from 'astro:content';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -12,20 +12,20 @@ interface Props {
   maxWidthClass?: string;
 }
 
-const { 
-  title = "个人网站/数字花园主页布局 (黑白极简纯色版)", 
-  description = "基于 Bilibili 桌面端高信息密度布局打造的个人数字花园，专注于概念生长、思维沉淀与双向链接漫游。",
-  maxWidthClass = "max-w-[1720px]"
+const {
+  title = '数字花园',
+  description = '个人数字花园与思考知识库，用于概念沉淀、双向链接与思路整理。',
+  maxWidthClass = 'max-w-[1520px]'
 } = Astro.props;
 
-// 全局在编译期生成笔记索引载荷与热度排行，确保首页与所有详情页均具备全局检索与随机漫步数据
+// 编译期生成全站笔记索引与高链排行
 const rawNotes = await getCollection('notes');
 const allNotesWithLinks = processNotesWithBacklinks(rawNotes);
 
 const stageNameMap: Record<string, string> = {
-  seedling: 'Seedling',
-  budding: 'Budding',
-  evergreen: 'Evergreen'
+  seedling: '种子',
+  budding: '生长',
+  evergreen: '常青'
 };
 
 const globalNotesPayload = allNotesWithLinks.map(item => ({
@@ -37,13 +37,13 @@ const globalNotesPayload = allNotesWithLinks.map(item => ({
   tag: item.entry.data.tags[0] ? `#${item.entry.data.tags[0]}` : '#思维',
   tags: item.entry.data.tags || [],
   summary: item.entry.data.summary,
-  code: item.entry.data.code || `[ ${item.entry.data.category.toUpperCase()} ]`,
   readTime: item.entry.data.readTime,
-  updated: typeof item.entry.data.updated === 'string' ? item.entry.data.updated : item.entry.data.updated.toISOString().slice(0, 10),
+  updated: typeof item.entry.data.updated === 'string'
+    ? item.entry.data.updated
+    : item.entry.data.updated.toISOString().slice(0, 10),
   linksCount: item.backlinkCount,
 }));
 
-// 排行榜：按反向双链引用数（linksCount）降序排列前 6 名高引节点
 const hotRankings = [...globalNotesPayload]
   .sort((a, b) => b.linksCount - a.linksCount)
   .slice(0, 6)
@@ -64,27 +64,84 @@ const hotRankings = [...globalNotesPayload]
     <meta name="description" content={description} />
     <title>{title}</title>
   </head>
-  <body class="bg-white text-black font-sans antialiased min-h-screen selection:bg-black selection:text-white flex flex-col justify-between">
+  <body class="bg-[#f7f7f8] text-[#111111] font-sans antialiased min-h-screen flex flex-col justify-between">
     <div>
-      <!-- 全局主顶导栏 (动态传入全站高引排行榜) -->
       <Header hotRankings={hotRankings} />
 
-      <!-- 核心内容插槽 (支持自定义最大宽度，默认 1720px；详情页等可配置适配 2.5K 超宽屏) -->
       <main class={`w-full ${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 py-4`}>
         <slot />
       </main>
     </div>
 
-    <!-- 全站统一黑白极简底栏 -->
     <Footer />
 
-    <!-- 全局挂载全库笔记索引数据供全站检索与漫步使用 -->
+    <!-- 全局页内轻量提示容器（替代原生 alert） -->
+    <div
+      id="gardenToastContainer"
+      class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm"
+      aria-live="polite"
+    ></div>
+
+    <!-- 全局笔记索引数据 -->
     <script define:vars={{ globalNotesPayload }}>
       window.__GARDEN_NOTES__ = globalNotesPayload;
     </script>
 
-    <!-- 全局客户端搜索与快捷键交互脚本 (点击搜索项直接直达对应文章阅读器) -->
+    <!-- 全局客户端交互：顶栏吸顶底线、页内提示、键盘可导航检索与随机漫步 -->
     <script>
+      // 1. 页内轻量提示工具
+      function showGardenToast(message: string, variant: 'default' | 'success' | 'error' = 'default') {
+        const container = document.getElementById('gardenToastContainer');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const styleClass =
+          variant === 'error'
+            ? 'bg-white text-[#111111] border border-[#18181b]'
+            : 'bg-[#111111] text-white border border-[#111111]';
+
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.14)] flex items-center gap-2 transition-all duration-200 opacity-0 translate-y-2 ${styleClass}`;
+
+        const dot = document.createElement('span');
+        dot.className =
+          variant === 'error'
+            ? 'w-1.5 h-1.5 rounded-full bg-[#111111] shrink-0'
+            : 'w-1.5 h-1.5 rounded-full bg-white shrink-0';
+
+        const text = document.createElement('span');
+        text.textContent = message;
+
+        toast.appendChild(dot);
+        toast.appendChild(text);
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 220);
+        }, 2800);
+      }
+      (window as any).__gardenToast = showGardenToast;
+
+      // 2. 顶栏滚动吸顶细底线过渡
+      const siteHeader = document.getElementById('siteHeader');
+      function updateHeaderScrollState() {
+        if (!siteHeader) return;
+        if (window.scrollY > 8) {
+          siteHeader.classList.remove('border-transparent');
+          siteHeader.classList.add('border-[#e4e4e7]', 'shadow-[0_1px_8px_rgba(0,0,0,0.04)]');
+        } else {
+          siteHeader.classList.add('border-transparent');
+          siteHeader.classList.remove('border-[#e4e4e7]', 'shadow-[0_1px_8px_rgba(0,0,0,0.04)]');
+        }
+      }
+      window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
+      updateHeaderScrollState();
+
+      // 3. 全局检索面板与键盘上下方向键导航
       const searchContainer = document.getElementById('searchContainer');
       const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
       const searchDropdown = document.getElementById('searchDropdown');
@@ -94,6 +151,8 @@ const hotRankings = [...globalNotesPayload]
       const suggestCount = document.getElementById('suggestCount');
 
       const STORAGE_KEY = 'garden_search_history';
+      let currentMatches: any[] = [];
+      let selectedResultIdx = -1;
 
       function getSearchHistory(): string[] {
         try {
@@ -116,16 +175,34 @@ const hotRankings = [...globalNotesPayload]
         renderSearchHistory();
       }
 
+      function escapeHtml(str: string) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function highlightMatch(text: string, query: string) {
+        const idx = text.toLowerCase().indexOf(query);
+        if (idx === -1) return escapeHtml(text);
+        const before = escapeHtml(text.substring(0, idx));
+        const match = escapeHtml(text.substring(idx, idx + query.length));
+        const after = escapeHtml(text.substring(idx + query.length));
+        return `${before}<mark class="bg-[#111111] text-white px-1 py-0.2 rounded font-semibold">${match}</mark>${after}`;
+      }
+
       function renderSearchHistory() {
         const container = document.getElementById('searchHistoryTags');
         if (!container) return;
         const history = getSearchHistory();
         if (history.length === 0) {
-          container.innerHTML = '<span class="text-neutral-400 text-[11px]">暂无搜索记录</span>';
+          container.innerHTML = '<span class="text-[#8a8a93] text-[11px]">暂无搜索记录</span>';
           return;
         }
         container.innerHTML = history.map(term => `
-          <button type="button" data-search="${escapeHtml(term)}" class="search-tag-chip px-2.5 py-1 rounded-full bg-white hover:bg-black hover:text-white border border-black cursor-pointer transition-colors text-[11px] font-medium text-black">
+          <button type="button" data-search="${escapeHtml(term)}" class="search-tag-chip px-2.5 py-1 rounded-full bg-[#f1f1f3] hover:bg-[#111111] hover:text-white cursor-pointer transition-colors text-[11px] font-medium text-[#27272a]">
             ${escapeHtml(term)}
           </button>
         `).join('');
@@ -153,42 +230,66 @@ const hotRankings = [...globalNotesPayload]
 
       function hideDropdown() {
         searchDropdown?.classList.add('hidden');
+        selectedResultIdx = -1;
+      }
+
+      function updateActiveResultHighlight() {
+        if (!suggestResults) return;
+        const items = suggestResults.querySelectorAll('.suggest-item');
+        items.forEach((el, idx) => {
+          if (idx === selectedResultIdx) {
+            el.classList.add('bg-[#f1f1f3]', 'ring-1', 'ring-[#18181b]');
+            el.scrollIntoView({ block: 'nearest' });
+          } else {
+            el.classList.remove('bg-[#f1f1f3]', 'ring-1', 'ring-[#18181b]');
+          }
+        });
       }
 
       function handleSearchInput(query: string) {
         const q = query.trim().toLowerCase();
+        selectedResultIdx = -1;
         if (!q) {
+          currentMatches = [];
           searchDefaultState?.classList.remove('hidden');
           searchSuggestState?.classList.add('hidden');
           return;
         }
-        
+
         searchDefaultState?.classList.add('hidden');
         searchSuggestState?.classList.remove('hidden');
 
         const gardenNotes = getGardenNotes();
-        const matches = gardenNotes.filter((item: any) => 
-          item.title.toLowerCase().includes(q) || 
-          (item.tag && item.tag.toLowerCase().includes(q)) || 
+        const matches = gardenNotes.filter((item: any) =>
+          item.title.toLowerCase().includes(q) ||
+          (item.id && item.id.toLowerCase().includes(q)) ||
+          (item.tag && item.tag.toLowerCase().includes(q)) ||
           (Array.isArray(item.tags) && item.tags.some((t: string) => t.toLowerCase().includes(q))) ||
           (item.summary && item.summary.toLowerCase().includes(q))
         );
+        currentMatches = matches;
 
-        if (suggestCount) suggestCount.innerText = `${matches.length} 条结果`;
+        if (suggestCount) suggestCount.textContent = `${matches.length} 条`;
         if (suggestResults) {
           if (matches.length === 0) {
             suggestResults.innerHTML = `
-              <div class="p-3 text-center text-neutral-500 text-xs">
-                未发现与 "<span class="text-black font-semibold">${escapeHtml(q)}</span>" 相关的标题，按回车进行全库全文语义检索
+              <div class="p-4 text-center text-[#8a8a93] text-xs">
+                未找到包含 "<span class="text-[#111111] font-semibold">${escapeHtml(q)}</span>" 的笔记
               </div>
             `;
           } else {
-            suggestResults.innerHTML = matches.map((item: any) => `
-              <a href="/garden/${item.id}.html" data-title="${escapeHtml(item.title)}" class="suggest-item p-2 rounded-lg hover:bg-neutral-100 flex items-center justify-between cursor-pointer transition-colors block text-black no-underline">
-                <span class="text-black font-medium text-xs">${highlightMatch(item.title, q)}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-[10px] px-1.5 py-0.5 rounded border border-black">${item.stage}</span>
-                  <span class="font-mono text-[11px] font-bold">${item.tag}</span>
+            selectedResultIdx = 0;
+            suggestResults.innerHTML = matches.map((item: any, idx: number) => `
+              <a
+                href="/garden/${item.id}.html"
+                data-title="${escapeHtml(item.title)}"
+                data-idx="${idx}"
+                class="suggest-item px-2.5 py-2 rounded-lg hover:bg-[#f1f1f3] flex items-center justify-between gap-2 cursor-pointer transition-colors text-[#111111] no-underline"
+              >
+                <span class="text-[#111111] font-medium text-xs truncate">${highlightMatch(item.title, q)}</span>
+                <div class="flex items-center gap-2 shrink-0 text-[11px] text-[#8a8a93]">
+                  <span>${item.stage}</span>
+                  <span class="font-mono text-[#52525b]">${item.tag}</span>
                 </div>
               </a>
             `).join('');
@@ -198,31 +299,35 @@ const hotRankings = [...globalNotesPayload]
                 const title = el.getAttribute('data-title');
                 if (title) addSearchHistory(title);
               });
+              el.addEventListener('mouseenter', () => {
+                const idx = parseInt(el.getAttribute('data-idx') || '-1', 10);
+                if (idx >= 0) {
+                  selectedResultIdx = idx;
+                  updateActiveResultHighlight();
+                }
+              });
             });
+
+            updateActiveResultHighlight();
           }
         }
-      }
-
-      function highlightMatch(text: string, query: string) {
-        const idx = text.toLowerCase().indexOf(query);
-        if (idx === -1) return escapeHtml(text);
-        const before = escapeHtml(text.substring(0, idx));
-        const match = escapeHtml(text.substring(idx, idx + query.length));
-        const after = escapeHtml(text.substring(idx + query.length));
-        return `${before}<mark class="bg-black text-white px-1 py-0.5 rounded font-bold">${match}</mark>${after}`;
-      }
-
-      function escapeHtml(str: string) {
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
       }
 
       function executeSearch(query: string) {
         const q = query.trim().toLowerCase();
         if (!q) return;
+
+        if (currentMatches.length > 0) {
+          const target = currentMatches[selectedResultIdx >= 0 ? selectedResultIdx : 0];
+          addSearchHistory(target.title);
+          window.location.href = `/garden/${target.id}.html`;
+          return;
+        }
+
         addSearchHistory(query.trim());
         const notes = getGardenNotes();
-        const matched = notes.find((n: any) => 
-          n.title.toLowerCase().includes(q) || 
+        const matched = notes.find((n: any) =>
+          n.title.toLowerCase().includes(q) ||
           (n.id && n.id.toLowerCase().includes(q)) ||
           (n.tag && n.tag.toLowerCase().includes(q)) ||
           (Array.isArray(n.tags) && n.tags.some((t: string) => t.toLowerCase().includes(q))) ||
@@ -231,11 +336,10 @@ const hotRankings = [...globalNotesPayload]
         if (matched) {
           window.location.href = `/garden/${matched.id}.html`;
         } else {
-          alert(`未在库中找到与 "${query.trim()}" 相关的笔记`);
+          showGardenToast(`未找到与“${query.trim()}”相关的笔记`, 'error');
         }
       }
 
-      // 事件绑定
       searchInput?.addEventListener('focus', () => {
         showDropdown();
         if (searchInput.value.trim()) {
@@ -248,7 +352,20 @@ const hotRankings = [...globalNotesPayload]
       });
 
       searchInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'ArrowDown') {
+          if (currentMatches.length > 0) {
+            e.preventDefault();
+            selectedResultIdx = (selectedResultIdx + 1) % currentMatches.length;
+            updateActiveResultHighlight();
+          }
+        } else if (e.key === 'ArrowUp') {
+          if (currentMatches.length > 0) {
+            e.preventDefault();
+            selectedResultIdx = (selectedResultIdx - 1 + currentMatches.length) % currentMatches.length;
+            updateActiveResultHighlight();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
           executeSearch(searchInput.value);
         }
       });
@@ -275,7 +392,6 @@ const hotRankings = [...globalNotesPayload]
         }
       });
 
-      // 清空搜索历史真实生效
       document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
         try {
           localStorage.removeItem(STORAGE_KEY);
@@ -283,12 +399,10 @@ const hotRankings = [...globalNotesPayload]
         renderSearchHistory();
       });
 
-      // 闪念记录：直接前往新建笔记页面
       document.getElementById('quickNoteBtn')?.addEventListener('click', () => {
         window.location.href = '/garden/new.html';
       });
 
-      // 热搜排行榜点击时写入搜索历史
       document.querySelectorAll('.search-hot-item').forEach(el => {
         el.addEventListener('click', () => {
           const title = el.querySelector('span.truncate')?.textContent?.trim();
@@ -296,18 +410,16 @@ const hotRankings = [...globalNotesPayload]
         });
       });
 
-      // 随机漫步：直接随机跳转到任意一篇真实文章阅读器 (全站各页面均生效)
       document.getElementById('randomWalkBtn')?.addEventListener('click', () => {
         const notes = getGardenNotes();
         if (notes.length > 0) {
           const randomItem = notes[Math.floor(Math.random() * notes.length)];
           window.location.href = `/garden/${randomItem.id}.html`;
         } else {
-          alert('知识库中暂无可供漫游的笔记');
+          showGardenToast('当前还没有可供漫步的笔记', 'error');
         }
       });
 
-      // 初始化搜索历史
       renderSearchHistory();
     </script>
   </body>

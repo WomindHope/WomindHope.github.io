@@ -1,38 +1,160 @@
 ---
-// MindscapeBanner.astro - 顶部大幅画卷背景 Banner (世界观与精神宣言，零 emoji)
+// MindscapeBanner.astro - 顶部极简黑白几何画布（静态构图 + 仅 2 个克制动效）
 interface Props {
-  currentStage?: string;
+  totalCount: number;
+  evergreenCount: number;
+  totalLinks: number;
 }
 
-const { currentStage = 'Budding' } = Astro.props;
+const { totalCount, evergreenCount, totalLinks } = Astro.props;
 ---
 
-<section class="relative w-full h-44 md:h-52 overflow-hidden bg-white border-b-2 border-black select-none flex items-center">
-  <!-- 动态装饰图元 (纯白背景纯黑墨线拓扑) -->
-  <div class="absolute inset-0 opacity-60 pointer-events-none">
-    <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="15%" cy="30%" r="4" fill="#000000" class="pulse-glow"></circle>
-      <circle cx="22%" cy="60%" r="6" fill="#000000"></circle>
-      <circle cx="32%" cy="40%" r="5" fill="#000000"></circle>
-      <circle cx="75%" cy="35%" r="7" fill="#000000" class="pulse-glow"></circle>
-      <circle cx="85%" cy="55%" r="4" fill="#000000"></circle>
-      <line x1="15%" y1="30%" x2="22%" y2="60%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3"></line>
-      <line x1="22%" y1="60%" x2="32%" y2="40%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3"></line>
-      <line x1="75%" y1="35%" x2="85%" y2="55%" stroke="#000000" stroke-width="1.5" stroke-opacity="0.3"></line>
-      <path d="M 0 220 Q 250 150 500 190 T 1000 170 T 1600 200 T 2000 180 L 2000 260 L 0 260 Z" fill="none" stroke="#000000" stroke-width="1.5"></path>
+<section class="relative w-full min-h-[152px] md:min-h-[176px] mb-4 rounded-2xl bg-white border border-[#e4e4e7] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden select-none flex items-center">
+  <!-- 极简矢量几何画布（仅保留：缓旋同心轨道 + 底部单条微动波线） -->
+  <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+    <svg
+      class="w-full h-full"
+      viewBox="0 0 1440 200"
+      preserveAspectRatio="xMidYMid slice"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <!-- 静态简洁拓扑连线（保持安静不动） -->
+      <g stroke="#18181b" stroke-width="1" stroke-opacity="0.16" fill="none">
+        <line x1="836" y1="54" x2="940" y2="92" />
+        <line x1="940" y1="92" x2="1046" y2="48" />
+        <line x1="1046" y1="48" x2="1126" y2="112" />
+      </g>
+      <circle cx="836" cy="54" r="3" fill="#18181b" fill-opacity="0.34" />
+      <circle cx="1046" cy="48" r="3.5" fill="#ffffff" stroke="#18181b" stroke-width="1.2" stroke-opacity="0.45" />
+      <circle cx="1126" cy="112" r="2.8" fill="#18181b" fill-opacity="0.3" />
+
+      <!-- 动元素 1：中右同心轨道缓慢旋转 + 单颗卫星点安静公转 -->
+      <g transform="translate(940, 92)">
+        <!-- 静止细中环与中心锚点 -->
+        <circle cx="0" cy="0" r="68" fill="none" stroke="#18181b" stroke-width="1" stroke-opacity="0.12" />
+        <circle cx="0" cy="0" r="4" fill="#18181b" fill-opacity="0.58" />
+
+        <!-- 极缓旋转的外层虚线环 -->
+        <g class="geo-spin-slow">
+          <circle
+            cx="0"
+            cy="0"
+            r="104"
+            fill="none"
+            stroke="#18181b"
+            stroke-width="1"
+            stroke-dasharray="4 8"
+            stroke-opacity="0.2"
+          />
+        </g>
+
+        <!-- 沿中环安静公转的单颗小节点 -->
+        <g class="geo-orbit-slow">
+          <circle cx="68" cy="0" r="3.2" fill="#ffffff" stroke="#18181b" stroke-width="1.35" stroke-opacity="0.72" />
+        </g>
+      </g>
+
+      <!-- 动元素 2：底部单条轻缓起伏的细墨曲线 -->
+      <path
+        id="mindscapeWavePath"
+        d="M 0 170 Q 240 140 480 162 T 960 156 T 1440 166"
+        fill="none"
+        stroke="#18181b"
+        stroke-width="1.2"
+        stroke-opacity="0.24"
+      />
     </svg>
   </div>
 
-  <!-- Banner 核心心情箴言 / 状态语 -->
-  <div class="relative z-10 max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 w-full">
-    <h2 class="text-xl md:text-3xl font-bold tracking-tight text-black flex flex-wrap items-center gap-3">
-      <span>“整合信息，希望发现新的突破”</span>
-      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-white border border-black text-black font-mono">
-        {currentStage}
-      </span>
-    </h2>
-    <p class="text-xs md:text-sm text-neutral-700 mt-2 max-w-2xl leading-relaxed font-medium">
-      念头通达。
-    </p>
+  <!-- 前景文字与实时统计 -->
+  <div class="relative z-10 w-full px-6 sm:px-8 py-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight text-[#111111] leading-snug">
+        “整合信息，希望发现新的突破”
+      </h1>
+      <p class="text-xs sm:text-sm text-[#52525b] mt-1.5 flex items-center gap-2">
+        <span>念头通达。</span>
+        <span class="text-[#d4d4d8]">·</span>
+        <span>与 AI 一起修剪与修建知识</span>
+      </p>
+    </div>
+
+    <div class="flex items-center gap-5 text-xs text-[#52525b] font-mono shrink-0 bg-white/85 backdrop-blur-sm px-4 py-2 rounded-xl border border-[#e4e4e7]">
+      <div>
+        <strong class="text-base font-bold text-[#111111] mr-1">{totalCount}</strong>
+        <span class="font-sans text-[#8a8a93]">篇笔记</span>
+      </div>
+      <span class="w-px h-3.5 bg-[#e4e4e7]"></span>
+      <div>
+        <strong class="text-base font-bold text-[#111111] mr-1">{evergreenCount}</strong>
+        <span class="font-sans text-[#8a8a93]">常青</span>
+      </div>
+      <span class="w-px h-3.5 bg-[#e4e4e7]"></span>
+      <div>
+        <strong class="text-base font-bold text-[#111111] mr-1">{totalLinks}</strong>
+        <span class="font-sans text-[#8a8a93]">条双链</span>
+      </div>
+    </div>
   </div>
 </section>
+
+<style>
+  @keyframes geoSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .geo-spin-slow {
+    transform-origin: 0 0;
+    animation: geoSpin 90s linear infinite;
+  }
+
+  .geo-orbit-slow {
+    transform-origin: 0 0;
+    animation: geoSpin 36s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .geo-spin-slow,
+    .geo-orbit-slow {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const wavePath = document.getElementById('mindscapeWavePath');
+    if (!wavePath) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let t = 0;
+    let rafId = 0;
+
+    function updateWave() {
+      t += 0.008;
+      let d = '';
+      for (let x = 0; x <= 1440; x += 48) {
+        const y = 164 + Math.sin(x * 0.0044 + t) * 10 + Math.cos(x * 0.0022 - t * 0.6) * 4;
+        d += (x === 0 ? `M 0 ${y.toFixed(1)}` : ` L ${x} ${y.toFixed(1)}`);
+      }
+      wavePath!.setAttribute('d', d);
+      rafId = requestAnimationFrame(updateWave);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!rafId) {
+        rafId = requestAnimationFrame(updateWave);
+      }
+    });
+
+    rafId = requestAnimationFrame(updateWave);
+  })();
+</script>

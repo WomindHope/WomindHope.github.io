@@ -1,5 +1,5 @@
 ---
-// MatrixFilter.astro - 双行认知维度与成熟度胶囊矩阵 (零 emoji)
+// MatrixFilter.astro - 扁平紧凑的极简工作台筛选条（清理空壳按钮，统一中文阶段）
 interface Props {
   seedlingCount: number;
   buddingCount: number;
@@ -9,76 +9,93 @@ interface Props {
 const { seedlingCount, buddingCount, evergreenCount } = Astro.props;
 ---
 
-<section class="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
-  <div class="bg-white border border-black rounded-2xl p-3.5 shadow-sm">
-    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
-      
-      <!-- 左侧快捷入口 -->
-      <div class="flex items-center gap-2 border-b lg:border-b-0 lg:border-r border-black pb-2 lg:pb-0 lg:pr-3 w-full lg:w-auto">
-        <button class="filter-type-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border-2 border-black text-black hover:underline transition-all" data-type="all">
-          <span class="text-[10px] font-mono tracking-wider font-bold">ALL</span>
-          <span class="text-[11px] font-bold">全部流</span>
+<section class="mb-5">
+  <div class="bg-white border border-[#e4e4e7] rounded-2xl px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <!-- 左侧排序分段 -->
+      <div class="inline-flex items-center gap-1 bg-[#f1f1f3] p-1 rounded-xl shrink-0 self-start xl:self-auto">
+        <button
+          type="button"
+          class="filter-type-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-all"
+          data-type="all"
+        >
+          全部
         </button>
-        <button class="filter-type-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border border-black text-black hover:border-2 transition-all" data-type="hot">
-          <span class="text-[10px] font-mono tracking-wider font-bold">HOT</span>
-          <span class="text-[11px] font-bold">高链精选</span>
+        <button
+          type="button"
+          class="filter-type-btn px-3 py-1 rounded-lg text-xs font-medium text-[#52525b] hover:text-[#111111] transition-all"
+          data-type="hot"
+        >
+          高链优先
         </button>
-        <button class="filter-type-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl bg-white border border-black text-black hover:border-2 transition-all" data-type="recent">
-          <span class="text-[10px] font-mono tracking-wider font-bold">NEW</span>
-          <span class="text-[11px] font-bold">最近修改</span>
+        <button
+          type="button"
+          class="filter-type-btn px-3 py-1 rounded-lg text-xs font-medium text-[#52525b] hover:text-[#111111] transition-all"
+          data-type="recent"
+        >
+          最近修改
         </button>
       </div>
 
-      <!-- 中间：双行认知分类胶囊矩阵 -->
-      <div class="flex-1 space-y-2 w-full overflow-x-auto pb-1">
-        <!-- 第一行：按领域分类 -->
-        <div class="flex items-center gap-1.5 flex-nowrap text-xs text-black">
-          <span class="text-black text-[11px] font-bold shrink-0 mr-1">领域:</span>
-          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="ai">
-            AI & 提示工程
+      <!-- 中间：领域与成熟度筛选 -->
+      <div class="flex-1 flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-5 overflow-x-auto">
+        <!-- 领域 -->
+        <div class="flex items-center gap-1 flex-nowrap text-xs">
+          <span class="text-[#8a8a93] text-[11px] font-medium shrink-0 mr-1">领域</span>
+          <button type="button" class="filter-cat-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0" data-cat="ai">
+            AI 与智能体
           </button>
-          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="dev">
+          <button type="button" class="filter-cat-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0" data-cat="dev">
             全栈与架构
           </button>
-          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="cognition">
-            认知与心智模型
+          <button type="button" class="filter-cat-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0" data-cat="cognition">
+            认知与心智
           </button>
-          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="philosophy">
-            科学与哲学随笔
+          <button type="button" class="filter-cat-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0" data-cat="philosophy">
+            科学与哲学
           </button>
-          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="gaming">
-            游戏机制与交互
+          <button type="button" class="filter-cat-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0" data-cat="gaming">
+            游戏与交互
           </button>
-          <button class="filter-cat-btn px-2.5 py-1 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0" data-cat="reading">
-            读书沉思录
+          <button type="button" class="filter-cat-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0" data-cat="reading">
+            读书沉思
           </button>
         </div>
 
-        <!-- 第二行：按数字花园成熟度生命周期 -->
-        <div class="flex items-center gap-1.5 flex-nowrap text-xs text-black">
-          <span class="text-black text-[11px] font-bold shrink-0 mr-1">阶段:</span>
-          <button class="filter-stage-btn px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold" data-stage="seedling">
-            萌芽种子 ({seedlingCount})
+        <span class="hidden lg:inline-block w-px h-4 bg-[#e4e4e7] shrink-0"></span>
+
+        <!-- 成熟度阶段 -->
+        <div class="flex items-center gap-1 flex-nowrap text-xs">
+          <span class="text-[#8a8a93] text-[11px] font-medium shrink-0 mr-1">阶段</span>
+          <button type="button" class="filter-stage-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0 inline-flex items-center gap-1.5" data-stage="seedling">
+            <span class="stage-dot stage-dot-seedling"></span>
+            <span>种子 ({seedlingCount})</span>
           </button>
-          <button class="filter-stage-btn px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold" data-stage="budding">
-            枝叶生长 ({buddingCount})
+          <button type="button" class="filter-stage-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0 inline-flex items-center gap-1.5" data-stage="budding">
+            <span class="stage-dot stage-dot-budding"></span>
+            <span>生长 ({buddingCount})</span>
           </button>
-          <button class="filter-stage-btn px-2.5 py-0.5 rounded-full bg-white hover:border-2 border border-black text-black transition-all shrink-0 font-semibold cursor-pointer" data-stage="evergreen">
-            参天常青 ({evergreenCount})
+          <button type="button" class="filter-stage-btn px-2.5 py-1 rounded-full text-[#52525b] hover:bg-[#f1f1f3] hover:text-[#111111] transition-colors shrink-0 inline-flex items-center gap-1.5" data-stage="evergreen">
+            <span class="stage-dot stage-dot-evergreen"></span>
+            <span>常青 ({evergreenCount})</span>
           </button>
         </div>
       </div>
 
-      <!-- 右侧：辅助模式切换 -->
-      <div class="flex items-center gap-2 border-t lg:border-t-0 lg:border-l border-black pt-2 lg:pt-0 lg:pl-3 shrink-0">
-        <button id="graphViewBtn" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs flex items-center transition-all text-black font-semibold">
-          知识图谱
-        </button>
-        <button id="timelineViewBtn" class="px-3 py-1.5 rounded-xl bg-white hover:border-2 border border-black text-xs flex items-center transition-all text-black font-semibold">
-          演化日志
-        </button>
+      <!-- 右侧：真实可用的对话趋势折线图入口 -->
+      <div class="hidden xl:flex items-center pl-3 border-l border-[#e4e4e7] shrink-0">
+        <a
+          href="/stats.html"
+          id="dialogueStatsBtn"
+          title="查看过去 6 个月对话轮次趋势"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-[#52525b] hover:text-[#111111] hover:bg-[#f1f1f3] transition-colors no-underline"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5" />
+          </svg>
+          <span>趋势</span>
+        </a>
       </div>
-
     </div>
   </div>
 </section>
